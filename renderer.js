@@ -440,7 +440,7 @@ async function invokeNovaModel(modelId, messages) {
   const content = data?.choices?.[0]?.message?.content;
   if (typeof content === 'string' && content.trim()) return content.trim();
   if (Array.isArray(content)) {
-    const joined = content.map(part => typeof part === 'string' ? part : part?.text || '').join('\\n').trim();
+    const joined = content.map(part => typeof part === 'string' ? part : part?.text || '').join('\n').trim();
     if (joined) return joined;
   }
   throw new Error('Модель вернула пустой ответ.');
