@@ -282,7 +282,19 @@
         <button id="authSignIn" class="primary-btn" type="button">Войти</button>
         <button id="authSignUp" class="secondary-btn" type="button">Создать аккаунт</button>
       </div>
+      <div class="settings-actions auth-help-actions">
+        <button id="authResendConfirmation" class="text-btn" type="button">Отправить письмо подтверждения повторно</button>
+        <button id="authForgotPassword" class="text-btn" type="button">Забыли пароль?</button>
+      </div>
       <div class="auth-status" id="authStatus" role="status" aria-live="polite">Используй свой email и пароль.</div>
+    </div>
+    <div id="authRecoveryPanel" hidden>
+      <h2 id="authRecoveryHeading">Задай новый пароль</h2>
+      <p class="settings-description">Ссылка восстановления проверена. Придумай новый пароль длиной не менее 8 символов.</p>
+      <label class="settings-label" for="authNewPassword">НОВЫЙ ПАРОЛЬ</label>
+      <div class="key-input-wrap auth-input-wrap"><input id="authNewPassword" type="password" placeholder="Не менее 8 символов" autocomplete="new-password"></div>
+      <div class="settings-actions auth-actions"><button id="authSaveNewPassword" class="primary-btn" type="button">Сохранить новый пароль</button></div>
+      <div class="auth-status" id="authRecoveryStatus" role="status" aria-live="polite"></div>
     </div>
     <div id="authSignedIn" hidden>
       <h2 id="signedInHeading">Аккаунт подключён</h2>
