@@ -657,3 +657,32 @@ html[data-theme="light"] .codex-agent-role{font-size:8.5px}
 .auth-account-card small{margin-bottom:4px;color:#789c89;font-size:7px;letter-spacing:1.2px}
 .auth-account-card strong{color:#e0eee5;font-size:10px;overflow-wrap:anywhere}
 .auth-signout{width:100%;height:39px}
+
+
+/* First-visit privacy consent drawer */
+body.privacy-consent-open{overflow:hidden}
+.privacy-consent-backdrop{position:fixed;inset:0;z-index:10050;display:flex;justify-content:flex-end;background:rgba(12,22,17,.48);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);animation:privacyFadeIn .24s ease both}
+.privacy-consent-backdrop[hidden]{display:none}
+.privacy-consent-panel{width:min(470px,100%);height:100%;display:flex;flex-direction:column;gap:0;padding:25px 25px 20px;background:#fbfdfb;color:#1c2d23;border-left:1px solid #dfe9e1;box-shadow:-24px 0 70px #06150d30;animation:privacySlideIn .32s cubic-bezier(.2,.8,.2,1) both;overflow:hidden}
+.privacy-consent-topline{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:19px;border-bottom:1px solid #e7eee8}
+.privacy-consent-brand{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:850;letter-spacing:.09em}
+.privacy-consent-brand strong{color:#18835a}
+.privacy-consent-mark{width:30px;height:30px;display:grid;place-items:center;border:1px solid #cde2d2;border-radius:10px;background:linear-gradient(145deg,#f0f8f2,#e5f3e9);color:#267b50;font-size:15px}
+.privacy-consent-step{color:#78887d;font-size:8px;font-weight:800;letter-spacing:1.25px;text-align:right}
+.privacy-consent-heading{padding:22px 0 16px}
+.privacy-consent-eyebrow{color:#20845b;font-size:9px;font-weight:850;letter-spacing:1.6px}
+.privacy-consent-heading h2{margin:8px 0 7px;color:#1d3025;font-size:26px;line-height:1.15;letter-spacing:-.7px}
+.privacy-consent-heading p{margin:0;color:#627368;font-size:12px;line-height:1.65}
+.privacy-consent-document{flex:1;min-height:170px;overflow:hidden;border:1px solid #dfe8e1;border-radius:13px;background:#fff;box-shadow:0 5px 18px #163b2410}
+.privacy-consent-document iframe{display:block;width:100%;height:100%;min-height:100%;border:0;background:#fff}
+.privacy-consent-footer{padding-top:15px}
+.privacy-consent-open{display:inline-block;margin-bottom:12px;color:#277c53;font-size:11px;font-weight:750;text-decoration:none}
+.privacy-consent-open:hover{text-decoration:underline}
+.privacy-consent-accept{width:100%;min-height:47px;padding:12px 18px;border:1px solid #1c7750;border-radius:11px;background:linear-gradient(110deg,#287d53,#176742);color:#fff;font:750 12px/1.3 inherit;cursor:pointer;box-shadow:0 8px 20px #247a4e24;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+.privacy-consent-accept:hover{transform:translateY(-1px);box-shadow:0 11px 25px #247a4e34;filter:brightness(1.04)}
+.privacy-consent-accept:focus-visible,.privacy-consent-open:focus-visible{outline:3px solid #8dc8a3;outline-offset:3px}
+.privacy-consent-footer p{margin:10px 4px 0;color:#849188;font-size:9px;line-height:1.5;text-align:center}
+@keyframes privacyFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes privacySlideIn{from{transform:translateX(28px);opacity:.7}to{transform:translateX(0);opacity:1}}
+@media(max-width:600px){.privacy-consent-panel{width:100%;padding:19px 17px 15px}.privacy-consent-heading{padding:18px 0 13px}.privacy-consent-heading h2{font-size:23px}.privacy-consent-step{font-size:7px}}
+@media(prefers-reduced-motion:reduce){.privacy-consent-backdrop,.privacy-consent-panel{animation:none}.privacy-consent-accept{transition:none}}
