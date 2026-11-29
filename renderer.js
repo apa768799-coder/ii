@@ -501,11 +501,19 @@ async function initializeSupabaseAuth() {
         return;
       }
       updateAuthUI(session);
-      if (event === 'SIGNED_IN' && session) closeSettings();
+      if (event === 'SIGNED_IN' && session && !authRecoveryMode) closeSettings();
     });
     const { data, error } = await supabaseClient.auth.getSession();
     if (error) throw error;
-    updateAuthUI(data.session);
+    authSession = data.session || null;
+    // Backup for clients that keep the recovery type in the URL fragment.
+    const recoveryParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    if (authSession && recoveryParams.get('type') === 'recovery') {
+      authRecoveryMode = true;
+      $('authRecoveryStatus').textContent = 'Введи новый пароль и сохрани его.';
+    }
+    updateAuthUI(authSession);
+    if (authRecoveryMode) $('authNewPassword').focus();
   } catch (error) {
     $('authStatus').textContent = 'Не удалось проверить сессию: ' + (error?.message || 'ошибка Supabase');
     updateAuthUI(null);
@@ -1135,8 +1143,11 @@ function authErrorMessage(error, fallback) {
   if (normalized.includes('email not confirmed')) {
     return 'Сначала подтверди почту. Нажми «Отправить письмо подтверждения повторно».';
   }
+  if (normalized.includes('email rate limit exceeded') || normalized.includes('over_email_send_rate_limit')) {
+    return 'Supabase временно ограничил отправку писем. Не повторяй запросы подряд: встроенная почта имеет низкий тестовый лимит. Для стабильной регистрации нужен собственный SMTP-сервер.';
+  }
   if (normalized.includes('rate limit') || normalized.includes('too many requests')) {
-    return 'Слишком много попыток. Подожди минуту и попробуй ещё раз.';
+    return 'Слишком много попыток. Подожди перед следующей попыткой.';
   }
   return message || fallback;
 }
