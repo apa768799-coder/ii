@@ -796,3 +796,8 @@ body.privacy-consent-open{overflow:hidden}
   .privacy-consent-backdrop,.privacy-consent-panel{animation:none}
   .privacy-consent-accept,.privacy-consent-open{transition:none}
 }
+
+
+/* NOVA AI public support contact */
+.privacy-footer-link.support-footer-link{color:#287c55;font-weight:800}
+.privacy-footer-link.support-footer-link:hover{color:#6b5595}
