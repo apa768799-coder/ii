@@ -590,8 +590,8 @@ function setWorkspace(name) {
   $('conversation').hidden = !isChat;
   $('composerArea').hidden = !isChat;
   Object.entries(map).forEach(([key,id]) => { const node=$(id); if(node) node.hidden = activeWorkspace !== key; });
-  ['navChat','navCodex','navDeveloper','navResearch','navCompare'].forEach(id => $(id)?.classList.remove('active'));
-  const nav = { chat:'navChat',codex:'navCodex',developer:'navDeveloper',research:'navResearch',compare:'navCompare' }[activeWorkspace];
+  ['navChat','navCodex','navDeveloper','navResearch','navCompare','navTools'].forEach(id => $(id)?.classList.remove('active'));
+  const nav = { chat:'navChat',codex:'navCodex',developer:'navDeveloper',research:'navResearch',compare:'navCompare',tools:'navTools' }[activeWorkspace];
   if(nav) $(nav)?.classList.add('active');
   $('workspaceEyebrow').textContent = ({chat:'ЛИЧНАЯ МАСТЕРСКАЯ',codex:'КОМАНДНОЕ РАБОЧЕЕ ПРОСТРАНСТВО',developer:'DEVELOPER STUDIO',research:'DEEP RESEARCH',compare:'MODEL LAB',tools:'PERSONAL AI SYSTEM'})[activeWorkspace];
   $('chatTitle').textContent = ({chat:activeChatId?(conversations.find(c=>c.id===activeChatId)?.title||'Диалог'):'Новый диалог',codex:'NOVA CODEX',developer:'NOVA Developer Studio',research:'NOVA Deep Research',compare:'NOVA Model Lab',tools:'NOVA AI Tools'})[activeWorkspace];
@@ -936,6 +936,7 @@ $('codexSaveResult').addEventListener('click', () => window.nova.saveFile({ name
 $('navDeveloper').addEventListener('click',()=>setWorkspace('developer'));
 $('navResearch').addEventListener('click',()=>setWorkspace('research'));
 $('navCompare').addEventListener('click',()=>setWorkspace('compare'));
+$('navTools').addEventListener('click',()=>setWorkspace('tools'));
 $('devOpenProject').addEventListener('click',openDevProject);
 $('devRefreshFiles').addEventListener('click',refreshDevFiles);
 $('devSaveFile').addEventListener('click',saveDevFile);
