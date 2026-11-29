@@ -288,6 +288,11 @@
       <h2 id="signedInHeading">Аккаунт подключён</h2>
       <p class="settings-description">Ты вошёл в NOVA AI. Запросы отправляются через защищённую серверную функцию.</p>
       <div class="auth-account-card"><span class="auth-account-mark">✓</span><div><small>ТЕКУЩИЙ АККАУНТ</small><strong id="authAccountEmail"></strong></div></div>
+      <section class="promo-redeem-card" aria-labelledby="promoRedeemTitle">
+        <div class="promo-redeem-heading"><span class="promo-redeem-icon">✳</span><div><strong id="promoRedeemTitle">Промокод</strong><small>Добавь бонусные токены к своему балансу</small></div></div>
+        <div class="promo-redeem-controls"><input id="promoCodeInput" type="text" maxlength="40" placeholder="Введи промокод" autocomplete="off" spellcheck="false"><button id="promoRedeemBtn" type="button">Активировать</button></div>
+        <div id="promoRedeemStatus" class="promo-redeem-status" role="status" aria-live="polite">Один промокод можно активировать один раз на аккаунт.</div>
+      </section>
       <div class="settings-actions"><button id="authSignOut" class="secondary-btn auth-signout" type="button">Выйти из аккаунта</button></div>
       <div class="auth-status" id="authAccountStatus" role="status">Сессия Supabase активна.</div>
     </div>
