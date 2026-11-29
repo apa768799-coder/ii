@@ -960,3 +960,36 @@ html[data-theme="dark"] .nova-quota-bottom span:last-child{color:#b5c5ba}
 .image-result img{display:block;max-width:100%;max-height:420px;object-fit:contain;margin:14px auto;border-radius:10px}
 @media(max-width:900px){.dev-grid{grid-template-columns:180px minmax(0,1fr)}.tools-grid{grid-template-columns:1fr}}
 @media(max-width:650px){.dev-heading{align-items:flex-start;flex-direction:column}.dev-grid{grid-template-columns:1fr}.dev-file-tree{height:150px}.compare-results{grid-template-columns:1fr}.dev-project-bar{flex-wrap:wrap}.dev-project-bar small{flex-basis:100%}.tool-page-scroll,.dev-page-scroll{padding:18px 12px}.workspace-switcher{flex-wrap:wrap}.workspace-tab{padding:0 7px;font-size:8px}}
+
+
+/* NOVA AI promo-code redemption */
+.promo-redeem-card{
+  margin:15px 0 7px;padding:13px;
+  border:1px solid #e1e8e2;border-radius:12px;
+  background:linear-gradient(135deg,#f8fbf8,#f7f5fb);
+}
+.promo-redeem-heading{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+.promo-redeem-icon{
+  width:30px;height:30px;display:grid;place-items:center;border-radius:9px;
+  border:1px solid #e0d6f0;background:#f1edf8;color:#785ca7;font-size:15px;
+}
+.promo-redeem-heading strong,.promo-redeem-heading small{display:block}
+.promo-redeem-heading strong{color:#293a30;font-size:11px;font-weight:800}
+.promo-redeem-heading small{margin-top:3px;color:#718076;font-size:9px;line-height:1.35}
+.promo-redeem-controls{display:flex;gap:7px}
+.promo-redeem-controls input{
+  min-width:0;flex:1;height:36px;padding:0 10px;border:1px solid #dce5de;border-radius:8px;
+  background:#fff;color:#26372c;font:600 10px inherit;letter-spacing:.25px;
+}
+.promo-redeem-controls input:focus{outline:2px solid #a9d0b5;outline-offset:1px}
+.promo-redeem-controls button{
+  flex:0 0 auto;min-height:36px;padding:0 11px;border:1px solid #286f4c;border-radius:8px;
+  background:linear-gradient(110deg,#287d53,#1c6945);color:#fff;
+  font-family:inherit;font-size:9px;font-weight:800;cursor:pointer;
+}
+.promo-redeem-controls button:disabled{opacity:.55;cursor:wait}
+.promo-redeem-status{min-height:22px;margin-top:8px;color:#728076;font-size:9px;line-height:1.5}
+html[data-theme="dark"] .promo-redeem-card{border-color:#34453b;background:linear-gradient(135deg,#182820,#211d2c)}
+html[data-theme="dark"] .promo-redeem-heading strong{color:#e3ece5}
+html[data-theme="dark"] .promo-redeem-heading small,html[data-theme="dark"] .promo-redeem-status{color:#a0b1a5}
+html[data-theme="dark"] .promo-redeem-controls input{border-color:#3c5044;background:#17251d;color:#e5eee7}
