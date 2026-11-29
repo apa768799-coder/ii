@@ -163,7 +163,7 @@ ipcMain.handle('file:save-binary', async (_, { name, base64, mime }) => {
   if (result.canceled || !result.filePath) return false;
   const bytes = Buffer.from(base64, 'base64');
   if (!bytes.length || bytes.length > 10 * 1024 * 1024) throw new Error('Недопустимый размер изображения.');
-  fs.writeFileSync(result.filePath, bytes, { flag: 'wx' });
+  fs.writeFileSync(result.filePath, bytes);
   return true;
 });
 
