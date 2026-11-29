@@ -678,7 +678,7 @@ body.privacy-consent-open{overflow:hidden}
 .privacy-consent-footer{padding-top:15px}
 .privacy-consent-open{display:inline-block;margin-bottom:12px;color:#277c53;font-size:11px;font-weight:750;text-decoration:none}
 .privacy-consent-open:hover{text-decoration:underline}
-.privacy-consent-accept{width:100%;min-height:47px;padding:12px 18px;border:1px solid #1c7750;border-radius:11px;background:linear-gradient(110deg,#287d53,#176742);color:#fff;font:750 12px/1.3 inherit;cursor:pointer;box-shadow:0 8px 20px #247a4e24;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+.privacy-consent-accept{width:100%;min-height:47px;padding:12px 18px;border:1px solid #1c7750;border-radius:11px;background:linear-gradient(110deg,#287d53,#176742);color:#fff;font-family:inherit;font-size:12px;font-weight:750;line-height:1.3;cursor:pointer;box-shadow:0 8px 20px #247a4e24;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
 .privacy-consent-accept:hover{transform:translateY(-1px);box-shadow:0 11px 25px #247a4e34;filter:brightness(1.04)}
 .privacy-consent-accept:focus-visible,.privacy-consent-open:focus-visible{outline:3px solid #8dc8a3;outline-offset:3px}
 .privacy-consent-footer p{margin:10px 4px 0;color:#849188;font-size:9px;line-height:1.5;text-align:center}
