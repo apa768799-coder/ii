@@ -865,7 +865,72 @@ async function readAnalysisFiles(list){
 }
 async function analyzeFiles(){if(!analysisFiles.length)return showToast('Добавь файлы для анализа','error');const question=$('analysisQuestion').value.trim()||'Проанализируй файлы, выдели ключевые факты, ошибки и рекомендации.';const textParts=analysisFiles.filter(f=>f.type==='text').map(f=>'--- '+f.name+' ---\\n'+f.content);const imageParts=analysisFiles.filter(f=>f.type==='image').slice(0,3).map(f=>({type:'image_url',image_url:{url:f.content}}));const content=[{type:'text',text:question+'\\n\\n'+textParts.join('\\n\\n')},...imageParts];if(content.length>8)return showToast('Слишком много вложений','error');const access=await getAccessToken();if(!access)return;busy=true;$('analysisRun').disabled=true;try{const answer=await invokeNovaModel(model,[systemPrompt,{role:'user',content}]);lastAssistantAnswer=answer;showToast('Анализ завершён');const chat=answer;const section=document.createElement('div');section.className='tool-result';section.innerHTML=formatText(chat).html;$('analysisRun').parentElement.append(section)}catch(e){showToast(e.message||'Не удалось проанализировать файлы','error')}finally{busy=false;$('analysisRun').disabled=false}}
 async function generateImage(){const modelId=$('imageModelId').value.trim(),prompt=$('imagePrompt').value.trim();if(!modelId||!prompt)return showToast('Укажи ID image-модели и описание','error');$('imageGenerate').disabled=true;$('imageGenerate').textContent='Создаю…';try{const token=await getAccessToken();if(!token)return;const {data,error}=await supabaseClient.functions.invoke('nova-tools',{body:{action:'image',model:modelId,prompt,size:$('imageSize').value}});if(error)throw new Error(data?.error||error.message||'Генерация не удалась');imageGenerationData=data.image;if(data.nova_quota)updateQuotaDisplay(data.nova_quota);const mime=data.format==='jpeg'?'image/jpeg':data.format==='webp'?'image/webp':'image/png';const host=$('imageResult');host.innerHTML='';const img=document.createElement('img');img.src='data:'+mime+';base64,'+data.image;img.alt='Сгенерированное изображение';const save=document.createElement('button');save.className='dev-primary';save.textContent='Сохранить изображение';save.onclick=()=>window.nova.saveBinary({name:'nova-generated-image.'+(mime==='image/jpeg'?'jpg':mime==='image/webp'?'webp':'png'),base64:data.image,mime});host.append(img,save);showToast('Изображение создано')}catch(e){showToast(e.message||'Генерация изображения не удалась','error')}finally{$('imageGenerate').disabled=false;$('imageGenerate').textContent='Создать изображение ↗'}}
-function startVoiceDictation(target){const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Speech)return showToast('Распознавание речи недоступно в этой версии Chromium','error');if(recognition){recognition.stop();recognition=null}recognition=new Speech();recognition.lang='ru-RU';recognition.interimResults=false;recognition.onresult=e=>{target.value+=(target.value?' ':'')+e.results[0][0].transcript;target.dispatchEvent(new Event('input'))};recognition.onend=()=>{recognition=null;$('voiceAssistantStatus').textContent='Готов к работе'};recognition.onerror=()=>{recognition=null;$('voiceAssistantStatus').textContent='Ошибка микрофона'};recognition.start();$('voiceAssistantStatus').textContent='Слушаю…'}
+async function startVoiceDictation(target){
+ const status=$('voiceAssistantStatus');
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!window.isSecureContext && location.hostname!=='localhost'){
+  status.textContent='Микрофон требует защищённое HTTPS-соединение.';
+  showToast('Открой сайт по HTTPS. На GitHub Pages это должно работать автоматически.','error');return;
+ }
+ if(!navigator.mediaDevices?.getUserMedia){
+  status.textContent='Браузер не предоставляет доступ к микрофону.';
+  showToast('Разреши доступ к микрофону или попробуй актуальный Chrome / Яндекс Браузер.','error');return;
+ }
+ if(!Speech){
+  status.textContent='Распознавание речи не поддерживается этим браузером.';
+  showToast('Этот браузер не поддерживает SpeechRecognition. Попробуй актуальный Chrome или Edge.','error');return;
+ }
+ if(recognition){try{recognition.abort()}catch{}recognition=null}
+ status.textContent='Проверяю доступ к микрофону…';
+ let stream;
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  stream.getTracks().forEach(track=>track.stop());
+ }catch(error){
+  const messages={
+   NotAllowedError:'Доступ к микрофону запрещён. Нажми на значок замка слева от адреса сайта → Микрофон → Разрешить.',
+   PermissionDeniedError:'Доступ к микрофону запрещён в настройках браузера или Windows.',
+   NotFoundError:'Микрофон не найден. Подключи микрофон и проверь устройство ввода Windows.',
+   NotReadableError:'Микрофон занят другой программой или недоступен. Закрой приложения, использующие микрофон.',
+   OverconstrainedError:'Выбранный микрофон не поддерживает требуемые настройки.'
+  };
+  const message=messages[error.name]||('Не удалось открыть микрофон: '+(error.message||error.name));
+  status.textContent=message;showToast(message,'error');return;
+ }
+ const instance=new Speech();
+ recognition=instance;
+ instance.lang='ru-RU';
+ instance.interimResults=true;
+ instance.continuous=false;
+ let finalText='';
+ instance.onstart=()=>{status.textContent='Слушаю… Говори сейчас'};
+ instance.onresult=e=>{
+  let interim='';
+  for(let i=e.resultIndex;i<e.results.length;i++){
+   const text=e.results[i][0].transcript;
+   if(e.results[i].isFinal)finalText+=text;
+   else interim+=text;
+  }
+  target.value=(target.dataset.voiceBase||'')+(target.dataset.voiceBase?' ':'')+finalText+(interim?' '+interim:'');
+  target.dispatchEvent(new Event('input',{bubbles:true}));
+ };
+ instance.onerror=e=>{
+  const messages={
+   'not-allowed':'Браузер запретил распознавание. Проверь разрешение микрофона для сайта.',
+   'service-not-allowed':'Сервис распознавания речи заблокирован браузером или сетью.',
+   'audio-capture':'Не удалось получить звук с микрофона. Проверь устройство ввода.',
+   'no-speech':'Речь не обнаружена. Попробуй говорить громче и ближе к микрофону.',
+   'network':'Нет соединения с сервисом распознавания речи. Проверь интернет или попробуй позже.',
+   'aborted':'Распознавание остановлено.'
+  };
+  const message=messages[e.error]||('Ошибка распознавания: '+e.error);
+  status.textContent=message;
+  if(e.error!=='aborted')showToast(message,'error');
+ };
+ instance.onend=()=>{if(recognition===instance)recognition=null;if(status.textContent.startsWith('Слушаю'))status.textContent=finalText?'Распознавание завершено.':'Ожидание завершено. Нажми «Начать диктовку» ещё раз.';delete target.dataset.voiceBase};
+ target.dataset.voiceBase=target.value.trim();
+ try{instance.start()}catch(error){recognition=null;status.textContent='Не удалось запустить распознавание: '+error.message;showToast(status.textContent,'error')}
+}
 function renderAttachments() {
   const tray = $('attachmentTray'); tray.innerHTML = '';
   attachments.forEach((file, index) => {
@@ -982,7 +1047,7 @@ $('analysisRun').addEventListener('click',analyzeFiles);
 $('voiceAssistantStart').addEventListener('click',()=>startVoiceDictation($('voiceAssistantInput')));
 $('voiceAssistantAsk').addEventListener('click',()=>{const value=$('voiceAssistantInput').value.trim();if(!value)return showToast('Скажи или напиши запрос','error');setWorkspace('chat');$('prompt').value=value;$('prompt').dispatchEvent(new Event('input'));$('voiceAssistantInput').value='';send()});
 $('voiceAssistantSpeak').addEventListener('click',()=>{if(!lastAssistantAnswer)return showToast('Пока нечего озвучивать','error');if(!('speechSynthesis'in window))return showToast('Озвучивание не поддерживается','error');speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(lastAssistantAnswer.slice(0,12000));utterance.lang='ru-RU';speechSynthesis.speak(utterance)});
-$('voiceAssistantStop').addEventListener('click',()=>{if('speechSynthesis'in window)speechSynthesis.cancel();$('voiceAssistantStatus').textContent='Озвучивание остановлено'});
+$('voiceAssistantStop').addEventListener('click',()=>{if(recognition){try{recognition.stop()}catch{}recognition=null}if('speechSynthesis'in window)speechSynthesis.cancel();$('voiceAssistantStatus').textContent='Микрофон и озвучивание остановлены'});
 $('imageGenerate').addEventListener('click',generateImage);
 $('automationSave').addEventListener('click',()=>{const name=$('automationName').value.trim(),command=$('automationCommand').value.trim();if(!name||!command)return showToast('Укажи название и команду','error');if(command.length>1000)return showToast('Команда слишком длинная','error');const all=loadAutomations();all.push({id:newId(),name,command});saveAutomations(all);$('automationName').value='';$('automationCommand').value='';showToast('Сценарий сохранён')});
 $('automationRun').addEventListener('click',()=>{const first=loadAutomations()[0];if(!first)return showToast('Сначала сохрани сценарий','error');setWorkspace('developer');if(!devProject)return showToast('Сначала открой папку проекта','error');$('devTerminalCommand').value=first.command;runTerminalCommand()});
