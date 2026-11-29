@@ -844,7 +844,7 @@ $('authSignUp').addEventListener('click', async () => {
   $('authSignUp').disabled = true;
   $('authStatus').textContent = 'Создаю аккаунт…';
   try {
-    const { data, error } = await supabaseClient.auth.signUp({ email, password });
+    const { data, error } = await supabaseClient.auth.signUp({ email, password, options: { emailRedirectTo: 'https://apa768799-coder.github.io/ii/' } });
     if (error) throw error;
     if (data.session) {
       updateAuthUI(data.session);
