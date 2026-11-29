@@ -993,3 +993,7 @@ html[data-theme="dark"] .promo-redeem-card{border-color:#34453b;background:linea
 html[data-theme="dark"] .promo-redeem-heading strong{color:#e3ece5}
 html[data-theme="dark"] .promo-redeem-heading small,html[data-theme="dark"] .promo-redeem-status{color:#a0b1a5}
 html[data-theme="dark"] .promo-redeem-controls input{border-color:#3c5044;background:#17251d;color:#e5eee7}
+
+
+/* Keep account and promo controls usable on short screens */
+.auth-dialog{max-height:calc(100vh - 28px);overflow-y:auto;overscroll-behavior:contain}
