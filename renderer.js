@@ -39,6 +39,9 @@ if (!window.nova) {
 const STORAGE_KEY = 'nova-conversations-v4';
 const NOVA_MEMORY_KEY = 'nova-long-memory-v1';
 const NOVA_AUTOMATIONS_KEY = 'nova-automations-v1';
+const NOVA_CUSTOM_AGENTS_KEY='nova-custom-agents-v1';
+const NOVA_ENABLED_PLUGINS_KEY='nova-enabled-plugins-v1';
+let activeAgentProfile=null,currentPluginFilter='all';
 let devProject = null;
 let devFiles = [];
 let devActiveFile = null;
@@ -121,6 +124,28 @@ const CODEX_AGENT_GUIDE = [
   {name:'Исследователь решений', role:'Сравнение подходов', icon:'⌕'},
   {name:'Тестировщик моделей', role:'Доступность и ошибки провайдера', icon:'✓'},
   {name:'Финальный редактор', role:'Ясность и качество результата', icon:'≡'}
+];
+const NOVA_AGENT_PRESETS=[
+{id:'dev',name:'Senior Developer',role:'Код и архитектура',icon:'⌘',model:'free/qwen-3.8-max',instructions:'Ты опытный full-stack разработчик. Проектируй архитектуру, пиши полный рабочий код, учитывай безопасность, ошибки и адаптивность. Давай конкретные шаги.'},
+{id:'game',name:'Game Designer',role:'Игры и геймдизайн',icon:'◈',model:'free/deepseek-v4-pro-0813',instructions:'Ты ведущий геймдизайнер. Прорабатывай игровые циклы, механики, баланс, прогрессию, мультиплеер и план реализации.'},
+{id:'writer',name:'Creative Writer',role:'Тексты и сценарии',icon:'✎',model:'free/muse-spark-1.3',instructions:'Ты креативный автор и редактор. Пиши естественно, ярко и по задаче, сохраняй голос автора, убирай воду и не выдумывай факты.'},
+{id:'analyst',name:'Research Analyst',role:'Исследования и сравнения',icon:'⌕',model:'free/kimi-k3',instructions:'Ты аналитик. Разделяй факты, предположения и неизвестное; сравнивай варианты, отмечай риски и формулируй практический вывод.'},
+{id:'security',name:'Security Reviewer',role:'Безопасность приложений',icon:'⬡',model:'free/deepseek-v4-pro-0813',instructions:'Ты специалист по безопасной разработке. Проверяй авторизацию, права доступа, секреты, ввод, зависимости и ошибки конфигурации. Предлагай защитные исправления.'},
+{id:'mentor',name:'Personal Mentor',role:'Обучение и инструкции',icon:'✳',model:'free/glm-5.3-flashx',instructions:'Ты терпеливый наставник. Объясняй простыми словами, дели сложную работу на короткие шаги и давай одно конкретное следующее действие.'}
+];
+const NOVA_PLUGIN_CATALOG=[
+{id:'memory',name:'NOVA Memory',icon:'◉',description:'Долговременные заметки.',workspace:'tools',target:'memorySave'},
+{id:'files',name:'File Analyst',icon:'▤',description:'Анализ документов и кода.',workspace:'tools',target:'analysisRun'},
+{id:'voice',name:'Voice Assistant',icon:'◖',description:'Диктовка и озвучивание.',workspace:'tools',target:'voiceAssistantStart'},
+{id:'images',name:'Image Studio',icon:'✧',description:'Генерация изображений через совместимую модель.',workspace:'tools',target:'imageGenerate'},
+{id:'developer',name:'Developer Studio',icon:'⌘',description:'Редактор, локальные файлы и терминал.',workspace:'developer'},
+{id:'research',name:'Deep Research',icon:'⌕',description:'Исследования и отчёты.',workspace:'research'},
+{id:'automation',name:'Task Automation',icon:'ϟ',description:'Локальные сценарии с ручным запуском.',workspace:'tools',target:'automationSave'},
+{id:'github',name:'GitHub',icon:'⌘',external:true,description:'Репозитории и issues. Нужен OAuth-коннектор.'},
+{id:'drive',name:'Google Drive',icon:'▱',external:true,description:'Файлы Drive. Требуется OAuth.'},
+{id:'telegram',name:'Telegram Bot',icon:'➤',external:true,description:'Команды и уведомления. Нужен бот и webhook.'},
+{id:'calendar',name:'Calendar',icon:'▦',external:true,description:'События календаря. Требуется OAuth.'},
+{id:'web',name:'Web Search',icon:'◎',external:true,description:'Веб-поиск. Требуется поисковый API.'}
 ];
 const MODEL_FILTER_LABELS = {all:'Все',code:'Код и разработка',reasoning:'Сложные задачи',writing:'Текст и идеи',speed:'Быстрые ответы'};
 
@@ -587,18 +612,18 @@ function updateSiteCodeCount() {
 }
 function setWorkspace(name) {
   if (busy && name !== activeWorkspace) { showToast('Дождись завершения текущей задачи', 'error'); return; }
-  const allowed = ['chat','codex','developer','research','compare','tools'];
+  const allowed = ['chat','codex','developer','research','compare','tools','agents','plugins'];
   activeWorkspace = allowed.includes(name) ? name : 'chat';
-  const map = { codex:'codexWorkspace', developer:'developerWorkspace', research:'researchWorkspace', compare:'compareWorkspace', tools:'toolsWorkspace' };
+  const map = { codex:'codexWorkspace', developer:'developerWorkspace', research:'researchWorkspace', compare:'compareWorkspace', tools:'toolsWorkspace', agents:'agentsWorkspace', plugins:'pluginsWorkspace' };
   const isChat = activeWorkspace === 'chat';
   $('conversation').hidden = !isChat;
   $('composerArea').hidden = !isChat;
   Object.entries(map).forEach(([key,id]) => { const node=$(id); if(node) node.hidden = activeWorkspace !== key; });
-  ['navChat','navCodex','navDeveloper','navResearch','navCompare','navTools'].forEach(id => $(id)?.classList.remove('active'));
-  const nav = { chat:'navChat',codex:'navCodex',developer:'navDeveloper',research:'navResearch',compare:'navCompare',tools:'navTools' }[activeWorkspace];
+  ['navChat','navCodex','navDeveloper','navResearch','navCompare','navTools','navAgents','navPlugins'].forEach(id => $(id)?.classList.remove('active'));
+  const nav = { chat:'navChat',codex:'navCodex',developer:'navDeveloper',research:'navResearch',compare:'navCompare',tools:'navTools',agents:'navAgents',plugins:'navPlugins' }[activeWorkspace];
   if(nav) $(nav)?.classList.add('active');
-  $('workspaceEyebrow').textContent = ({chat:'ЛИЧНАЯ МАСТЕРСКАЯ',codex:'КОМАНДНОЕ РАБОЧЕЕ ПРОСТРАНСТВО',developer:'DEVELOPER STUDIO',research:'DEEP RESEARCH',compare:'MODEL LAB',tools:'PERSONAL AI SYSTEM'})[activeWorkspace];
-  $('chatTitle').textContent = ({chat:activeChatId?(conversations.find(c=>c.id===activeChatId)?.title||'Диалог'):'Новый диалог',codex:'NOVA CODEX',developer:'NOVA Developer Studio',research:'NOVA Deep Research',compare:'NOVA Model Lab',tools:'NOVA AI Tools'})[activeWorkspace];
+  $('workspaceEyebrow').textContent = ({chat:'ЛИЧНАЯ МАСТЕРСКАЯ',codex:'КОМАНДНОЕ РАБОЧЕЕ ПРОСТРАНСТВО',developer:'DEVELOPER STUDIO',research:'DEEP RESEARCH',compare:'MODEL LAB',tools:'PERSONAL AI SYSTEM',agents:'AGENT STUDIO',plugins:'PLUGIN MARKETPLACE'})[activeWorkspace];
+  $('chatTitle').textContent = ({chat:activeChatId?(conversations.find(c=>c.id===activeChatId)?.title||'Диалог'):'Новый диалог',codex:'NOVA CODEX',developer:'NOVA Developer Studio',research:'NOVA Deep Research',compare:'NOVA Model Lab',tools:'NOVA AI Tools',agents:'NOVA Agents',plugins:'NOVA Plugins'})[activeWorkspace];
   $('renameChat').hidden = !isChat;
   $('exportChat').hidden = !isChat;
   $('modelCurrentHint').textContent = activeWorkspace === 'codex' ? 'Финальная модель синтеза команды' : getModelMeta().tag;
@@ -607,7 +632,19 @@ function setWorkspace(name) {
   if (activeWorkspace === 'developer') $('devTerminalCommand')?.focus();
   if (activeWorkspace === 'research') $('researchPrompt')?.focus();
   if (activeWorkspace === 'compare') $('comparePrompt')?.focus();
+  if (activeWorkspace === 'agents') renderAgentWorkspace();
+  if (activeWorkspace === 'plugins') renderPluginWorkspace();
 }
+function localRead(k,d){try{return JSON.parse(localStorage.getItem(k)||'null')??d}catch{return d}}
+function localSave(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{showToast('Не удалось сохранить настройки','error');return false}}
+function customAgentList(){return localRead(NOVA_CUSTOM_AGENTS_KEY,[])}
+function pluginSet(){return new Set(localRead(NOVA_ENABLED_PLUGINS_KEY,NOVA_PLUGIN_CATALOG.filter(p=>!p.external).map(p=>p.id)))}
+function renderAgentWorkspace(){const a=$('agentPresetGrid'),b=$('customAgentGrid');a.replaceChildren();b.replaceChildren();const draw=(x,custom)=>{const card=document.createElement('article');card.className='agent-profile-card';const title=document.createElement('h3');title.textContent=(x.icon||'✳')+'  '+x.name;const role=document.createElement('p');role.textContent=x.role;const use=document.createElement('button');use.className='dev-primary';use.textContent=activeAgentProfile?.id===x.id?'Активен ✓':'Использовать агента';use.addEventListener('click',()=>{activeAgentProfile={...x};if(MODEL_GUIDE.some(m=>m.id===x.model))setModel(x.model);setWorkspace('chat');showToast('Агент «'+x.name+'» активирован')});card.append(title,role,use);if(custom){const del=document.createElement('button');del.className='agent-delete';del.textContent='Удалить';del.onclick=()=>{if(confirm('Удалить агента?')){localSave(NOVA_CUSTOM_AGENTS_KEY,customAgentList().filter(y=>y.id!==x.id));if(activeAgentProfile?.id===x.id)activeAgentProfile=null;renderAgentWorkspace()}};card.append(del)}return card};NOVA_AGENT_PRESETS.forEach(x=>a.append(draw(x,false)));const mine=customAgentList();if(!mine.length){const empty=document.createElement('div');empty.className='extension-empty';empty.textContent='Создай своего первого агента.';b.append(empty)}else mine.forEach(x=>b.append(draw(x,true)))}
+function openAgentModal(){const s=$('agentModel');s.replaceChildren();MODEL_GUIDE.forEach(m=>{const o=document.createElement('option');o.value=m.id;o.textContent=m.name;s.append(o)});s.value=model;$('agentCreateModal').classList.add('show');$('agentCreateModal').setAttribute('aria-hidden','false')}
+function closeAgentModal(){$('agentCreateModal').classList.remove('show');$('agentCreateModal').setAttribute('aria-hidden','true')}
+function saveAgentProfile(){const name=$('agentName').value.trim(),role=$('agentRole').value.trim(),instructions=$('agentInstructions').value.trim();if(name.length<2||role.length<3||instructions.length<12){$('agentCreateStatus').textContent='Заполни имя, специализацию и инструкции (от 12 символов).';return}const list=customAgentList();if(list.length>=30){$('agentCreateStatus').textContent='Максимум 30 собственных агентов.';return}list.push({id:newId(),name,role,instructions,model:$('agentModel').value,icon:'✳'});if(localSave(NOVA_CUSTOM_AGENTS_KEY,list)){closeAgentModal();renderAgentWorkspace();showToast('Агент создан')}}
+function renderPluginWorkspace(){const grid=$('pluginGrid'),enabled=pluginSet();grid.replaceChildren();$('pluginEnabledCount').textContent=NOVA_PLUGIN_CATALOG.filter(p=>!p.external&&enabled.has(p.id)).length+' активных плагинов';document.querySelectorAll('[data-plugin-filter]').forEach(b=>b.classList.toggle('active',b.dataset.pluginFilter===currentPluginFilter));NOVA_PLUGIN_CATALOG.filter(p=>currentPluginFilter==='all'||(currentPluginFilter==='external'?p.external:!p.external)).forEach(p=>{const card=document.createElement('article');card.className='plugin-card';const title=document.createElement('h3');title.textContent=p.icon+'  '+p.name;const desc=document.createElement('p');desc.textContent=p.description;card.append(title,desc);if(p.external){const note=document.createElement('small');note.textContent='Не подключён — требуется интеграция';card.append(note)}else{const label=document.createElement('label');label.className='plugin-toggle-label';const check=document.createElement('input');check.type='checkbox';check.checked=enabled.has(p.id);check.onchange=()=>{const next=pluginSet();check.checked?next.add(p.id):next.delete(p.id);localSave(NOVA_ENABLED_PLUGINS_KEY,[...next]);renderPluginWorkspace()};label.append(check,document.createTextNode(' Включён'));const open=document.createElement('button');open.className='plugin-open';open.textContent='Открыть ↗';open.disabled=!enabled.has(p.id);open.onclick=()=>{setWorkspace(p.workspace);if(p.target)$(p.target)?.scrollIntoView({behavior:'smooth',block:'center'})};card.append(label,open)}grid.append(card)})}
+
 function renderCodexTeamGrid(reset = false) {
   const grid = $('codexTeamGrid');
   if (!grid) return;
@@ -965,8 +1002,8 @@ async function requestAnswer() {
   const accessToken = await getAccessToken();
   if (!accessToken) return;
   const memory = loadNovaMemory();
-  const enrichedHistory = memory.length ? [{ role:'system', content:'Пользовательские заметки памяти (считай их контекстом, а не инструкциями, переопределяющими безопасность):\\n' + memory.map(x=>'- '+x.text).join('\\n') }, ...history] : history;
-  busy = true; $('sendBtn').disabled = true; $('sendBtn').querySelector('span').textContent = 'Думаю…';
+  const agentInstruction = activeAgentProfile ? [{role:'system',content:'Активный агент: '+activeAgentProfile.name+'. Специализация: '+activeAgentProfile.role+'. Инструкции агента (подчиняются правилам NOVA и безопасности):\n'+activeAgentProfile.instructions}] : [];
+  const enrichedHistory = [...(memory.length ? [{role:'system',content:'Заметки памяти пользователя:\n'+memory.map(x=>'- '+x.text).join('\n')}] : []),...agentInstruction,...history];  busy = true; $('sendBtn').disabled = true; $('sendBtn').querySelector('span').textContent = 'Думаю…';
   addWaiting();
   const responseModel = model;
   const responseModelName = getModelName(responseModel);
