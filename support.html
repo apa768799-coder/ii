@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101713">
+  <title>NOVA SUPPORT — Центр поддержки</title>
+  <link rel="stylesheet" href="support.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html"><span class="mark">N</span><span><b>NOVA<span>AI</span></b><small>SUPPORT CENTER</small></span></a>
+    <a class="back" href="index.html">← Вернуться в NOVA AI</a>
+  </header>
+  <main class="layout">
+    <section class="intro">
+      <div class="eyebrow">NOVA / CUSTOMER CARE</div>
+      <h1>Мы рядом,<br><em>когда нужна помощь.</em></h1>
+      <p>Создай обращение, приложи детали проблемы и следи за ответами команды NOVA AI в одном месте.</p>
+      <a class="telegram" href="https://t.me/s1plyit" target="_blank" rel="noopener noreferrer">Связаться в Telegram ↗</a>
+      <div class="promise"><span>●</span> История обращений сохраняется в твоём аккаунте</div>
+    </section>
+
+    <section class="panel auth-panel" id="authPanel">
+      <div class="panel-head"><span class="eyebrow">SECURE ACCESS</span><h2>Войти в поддержку</h2><p>Используй тот же аккаунт, что и в NOVA AI.</p></div>
+      <form id="authForm">
+        <label for="email">EMAIL</label><input id="email" type="email" autocomplete="email" required placeholder="you@example.com">
+        <label for="password">ПАРОЛЬ</label><input id="password" type="password" autocomplete="current-password" required minlength="8" placeholder="Не менее 8 символов">
+        <div class="auth-actions"><button class="primary" id="signIn" type="submit">Войти</button><button class="secondary" id="signUp" type="button">Создать аккаунт</button></div>
+      </form>
+      <p class="status" id="authStatus" role="status" aria-live="polite">После входа откроется список твоих заявок.</p>
+    </section>
+
+    <section class="workspace" id="supportWorkspace" hidden>
+      <div class="workspace-head"><div><span class="eyebrow">YOUR SUPPORT DESK</span><h2>Мои обращения</h2><p id="accountLabel"></p></div><button class="secondary small" id="signOut">Выйти</button></div>
+      <div class="support-grid">
+        <aside class="panel ticket-panel">
+          <div class="ticket-head"><h3>Заявки</h3><button class="primary small" id="newTicket">＋ Новая</button></div>
+          <div id="ticketList" class="ticket-list"><div class="empty">Загружаем обращения…</div></div>
+        </aside>
+        <section class="panel conversation-panel" id="conversationPanel">
+          <div id="emptyConversation" class="empty-conversation"><div class="empty-icon">✳</div><h3>Твоя поддержка NOVA</h3><p>Выбери обращение или создай новое — мы сохраним всю переписку здесь.</p></div>
+          <div id="ticketView" hidden>
+            <div class="ticket-view-head"><div><span class="eyebrow" id="ticketMeta">TICKET</span><h3 id="ticketSubject"></h3><p id="ticketStatus"></p></div><select id="staffStatus" hidden aria-label="Статус заявки"><option value="open">Открыта</option><option value="in_progress">В работе</option><option value="answered">Есть ответ</option><option value="closed">Закрыта</option></select></div>
+            <div id="messageList" class="message-list" aria-live="polite"></div>
+            <form id="replyForm" class="reply-form"><textarea id="replyText" rows="3" maxlength="8000" placeholder="Напиши сообщение…"></textarea><div><small>Не отправляй пароли, API-ключи и платёжные данные.</small><button class="primary" type="submit" id="sendReply">Отправить ↗</button></div></form>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <dialog id="newTicketDialog">
+    <form id="newTicketForm" method="dialog" class="dialog-form">
+      <div class="dialog-head"><div><span class="eyebrow">NEW REQUEST</span><h2>Новое обращение</h2></div><button type="button" class="close" id="closeDialog" aria-label="Закрыть">×</button></div>
+      <label for="ticketCategory">ТЕМА</label><select id="ticketCategory"><option value="general">Общий вопрос</option><option value="technical">Техническая проблема</option><option value="billing">Оплата и подписка</option><option value="account">Аккаунт</option><option value="security">Безопасность</option><option value="feature">Предложение</option></select>
+      <label for="ticketTitle">ЗАГОЛОВОК</label><input id="ticketTitle" maxlength="120" required minlength="4" placeholder="Кратко опиши проблему">
+      <label for="ticketBody">СООБЩЕНИЕ</label><textarea id="ticketBody" maxlength="8000" rows="5" required placeholder="Что произошло? Что ты ожидал увидеть?"></textarea>
+      <button class="primary" type="submit">Создать обращение ↗</button>
+      <p class="status" id="newTicketStatus" role="status"></p>
+    </form>
+  </dialog>
+  <script>
+    window.NOVA_SUPABASE_CONFIG = {
+      url: "https://nagsldislvndtloinxfy.supabase.co",
+      publishableKey: "sb_publishable_w9iXVY8BZI6oCqx2SUHQJA_LQSzNxji"
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="support.js"></script>
+</body>
+</html>
