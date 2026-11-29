@@ -979,7 +979,7 @@ html[data-theme="dark"] .nova-quota-bottom span:last-child{color:#b5c5ba}
 .promo-redeem-controls{display:flex;gap:7px}
 .promo-redeem-controls input{
   min-width:0;flex:1;height:36px;padding:0 10px;border:1px solid #dce5de;border-radius:8px;
-  background:#fff;color:#26372c;font:600 10px inherit;letter-spacing:.25px;
+  background:#fff;color:#26372c;font-family:inherit;font-size:10px;font-weight:600;letter-spacing:.25px;
 }
 .promo-redeem-controls input:focus{outline:2px solid #a9d0b5;outline-offset:1px}
 .promo-redeem-controls button{
