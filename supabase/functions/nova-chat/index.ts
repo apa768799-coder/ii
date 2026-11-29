@@ -137,23 +137,27 @@ Deno.serve(async (req: Request) => {
     }, 429);
   }
 
-  const upstream = await fetch("https://api.apinex.bond/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model,
-      messages,
-      temperature: 0.35,
-      max_tokens: MAX_OUTPUT_TOKENS,
-    }),
-    signal: AbortSignal.timeout(75000),
-  }).catch(async (error) => {
+  let upstream: Response;
+  try {
+    upstream = await fetch("https://api.apinex.bond/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        messages,
+        temperature: 0.35,
+        max_tokens: MAX_OUTPUT_TOKENS,
+      }),
+      signal: AbortSignal.timeout(75000),
+    });
+  } catch (error) {
     await settleUsage(admin, authData.user.id, reservation.period_start, reservedTokens, 0);
-    throw error;
-  });
+    console.error("APInex network error:", error);
+    return json({ error: "Не удалось связаться с AI-провайдером. Попробуй позже." }, 502);
+  }
 
   let result: any;
   try {
