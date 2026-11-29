@@ -1006,3 +1006,10 @@ html[data-theme="dark"] .promo-redeem-controls input{border-color:#3c5044;backgr
 .hero-art{position:relative;width:min(39vw,390px);height:auto;aspect-ratio:720/620;flex:0 0 min(39vw,390px);display:grid;place-items:center;margin:0 8px 0 0;isolation:isolate}
 .hero-emblem-image{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 16px 48px #00d99a22)}
 @media(max-width:760px){.hero-layout{flex-direction:column;align-items:stretch;gap:4px}.hero-art{width:min(82vw,330px);flex:0 0 auto;align-self:center;margin:0 auto 8px;order:-1}.hero-copy{padding-top:0}.hero-emblem-image{max-height:260px}}
+
+
+/* Official NOVA AI Telegram channel */
+.sidebar-telegram-link{text-decoration:none}
+.sidebar-telegram-link .settings-glyph{color:#76d9ae}
+.privacy-footer-link.telegram-channel-link{color:#287c55;font-weight:800;text-decoration:none}
+.privacy-footer-link.telegram-channel-link:hover{color:#6b5595;text-decoration:underline}
