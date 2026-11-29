@@ -491,9 +491,7 @@ async function initializeSupabaseAuth() {
     return;
   }
   try {
-    const { data, error } = await supabaseClient.auth.getSession();
-    if (error) throw error;
-    updateAuthUI(data.session);
+    // Subscribe before reading the session so password-recovery events are not missed during URL handling.
     supabaseClient.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') {
         authRecoveryMode = true;
@@ -505,6 +503,9 @@ async function initializeSupabaseAuth() {
       updateAuthUI(session);
       if (event === 'SIGNED_IN' && session) closeSettings();
     });
+    const { data, error } = await supabaseClient.auth.getSession();
+    if (error) throw error;
+    updateAuthUI(data.session);
   } catch (error) {
     $('authStatus').textContent = 'Не удалось проверить сессию: ' + (error?.message || 'ошибка Supabase');
     updateAuthUI(null);
