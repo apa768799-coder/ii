@@ -239,6 +239,71 @@
   </section>
 </div>
 
+
+<div class="privacy-consent-backdrop" id="privacyConsentBackdrop" hidden>
+  <aside class="privacy-consent-panel" role="dialog" aria-modal="true" aria-labelledby="privacyConsentTitle" aria-describedby="privacyConsentDescription">
+    <div class="privacy-consent-topline">
+      <div class="privacy-consent-brand"><span class="privacy-consent-mark">N</span><span>NOVA<strong>AI</strong></span></div>
+      <span class="privacy-consent-step">ПЕРЕД НАЧАЛОМ РАБОТЫ</span>
+    </div>
+    <div class="privacy-consent-heading">
+      <span class="privacy-consent-eyebrow">ВАША КОНФИДЕНЦИАЛЬНОСТЬ</span>
+      <h2 id="privacyConsentTitle">Ознакомьтесь с политикой</h2>
+      <p id="privacyConsentDescription">Перед использованием NOVA AI прочитайте правила обработки и защиты персональных данных. Полный текст доступен ниже.</p>
+    </div>
+    <div class="privacy-consent-document">
+      <iframe src="privacy-policy.html" title="Политика конфиденциальности NOVA AI" loading="eager"></iframe>
+    </div>
+    <div class="privacy-consent-footer">
+      <a class="privacy-consent-open" href="privacy-policy.html" target="_blank" rel="noopener">Открыть полную страницу ↗</a>
+      <button class="privacy-consent-accept" id="privacyConsentAccept" type="button">Я прочитал(а) и принимаю</button>
+      <p>После подтверждения это окно не будет показываться на данном устройстве, пока редакция политики не изменится.</p>
+    </div>
+  </aside>
+</div>
+<script>
+(function () {
+  const VERSION = "2026-11-29-v1";
+  const STORAGE_KEY = "nova-privacy-consent";
+  const backdrop = document.getElementById("privacyConsentBackdrop");
+  const acceptButton = document.getElementById("privacyConsentAccept");
+  if (!backdrop || !acceptButton) return;
+
+  let accepted = false;
+  try {
+    accepted = localStorage.getItem(STORAGE_KEY) === VERSION;
+  } catch (error) {
+    accepted = false;
+  }
+
+  if (!accepted) {
+    backdrop.hidden = false;
+    document.body.classList.add("privacy-consent-open");
+    acceptButton.focus();
+  }
+
+  acceptButton.addEventListener("click", function () {
+    try {
+      localStorage.setItem(STORAGE_KEY, VERSION);
+    } catch (error) {
+      // Keep the consent panel visible if the browser blocks local storage.
+      acceptButton.textContent = "Не удалось сохранить. Разрешите хранение данных браузером";
+      return;
+    }
+    backdrop.hidden = true;
+    document.body.classList.remove("privacy-consent-open");
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (backdrop.hidden) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      acceptButton.focus();
+    }
+  }, true);
+})();
+</script>
 <div class="toast-region" id="toastRegion" aria-live="polite"></div>
 <script>
 window.NOVA_SUPABASE_CONFIG = {
