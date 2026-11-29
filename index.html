@@ -244,31 +244,33 @@
   <aside class="privacy-consent-panel" role="dialog" aria-modal="true" aria-labelledby="privacyConsentTitle" aria-describedby="privacyConsentDescription">
     <div class="privacy-consent-topline">
       <div class="privacy-consent-brand"><span class="privacy-consent-mark">N</span><span>NOVA<strong>AI</strong></span></div>
-      <span class="privacy-consent-step"><i></i> ПЕРЕД ПЕРВЫМ ВХОДОМ</span>
+      <span class="privacy-consent-step"><i></i> ПЕРВОЕ ПОСЕЩЕНИЕ</span>
     </div>
     <div class="privacy-consent-heading">
-      <span class="privacy-consent-eyebrow">ВАШИ ДАННЫЕ ПОД КОНТРОЛЕМ</span>
-      <h2 id="privacyConsentTitle">Сначала — о вашей конфиденциальности</h2>
-      <p id="privacyConsentDescription">Ознакомьтесь с правилами обработки персональных данных. Прокрутите документ ниже — весь текст доступен прямо здесь.</p>
+      <span class="privacy-consent-eyebrow">ВАША КОНФИДЕНЦИАЛЬНОСТЬ</span>
+      <h2 id="privacyConsentTitle">Политика конфиденциальности</h2>
+      <p id="privacyConsentDescription">Перед началом работы ознакомьтесь с правилами обработки и защиты ваших персональных данных.</p>
     </div>
-    <div class="privacy-consent-document">
-      <div class="privacy-consent-document-bar"><span><i></i> ДОКУМЕНТ NOVA AI</span><b>10 РАЗДЕЛОВ</b></div>
-      <iframe src="privacy-policy.html" title="Политика конфиденциальности NOVA AI" loading="eager"></iframe>
-    </div>
+    <a class="privacy-consent-open" href="privacy-policy.html" target="_blank" rel="noopener"><span>↗</span> Прочитать политику полностью</a>
+    <label class="privacy-consent-check">
+      <input id="privacyConsentCheckbox" type="checkbox">
+      <span class="privacy-consent-checkmark" aria-hidden="true"></span>
+      <span>Я ознакомился(ась) с Политикой конфиденциальности и принимаю её условия.</span>
+    </label>
     <div class="privacy-consent-footer">
-      <a class="privacy-consent-open" href="privacy-policy.html" target="_blank" rel="noopener"><span>↗</span> Читать на отдельной странице</a>
-      <button class="privacy-consent-accept" id="privacyConsentAccept" type="button"><span>Я прочитал(а) и принимаю</span><b>→</b></button>
-      <p>Ваш выбор сохранится на этом устройстве. При обновлении политики мы попросим подтвердить её снова.</p>
+      <button class="privacy-consent-accept" id="privacyConsentAccept" type="button" disabled>Подтвердить</button>
+      <p>Подтверждение сохранится в этом браузере. При изменении политики согласие потребуется повторно.</p>
     </div>
   </aside>
 </div>
 <script>
 (function () {
-  const VERSION = "2026-11-29-v2";
+  const VERSION = "2026-11-29-v3";
   const STORAGE_KEY = "nova-privacy-consent";
   const backdrop = document.getElementById("privacyConsentBackdrop");
+  const checkbox = document.getElementById("privacyConsentCheckbox");
   const acceptButton = document.getElementById("privacyConsentAccept");
-  if (!backdrop || !acceptButton) return;
+  if (!backdrop || !checkbox || !acceptButton) return;
 
   let accepted = false;
   try {
@@ -280,15 +282,19 @@
   if (!accepted) {
     backdrop.hidden = false;
     document.body.classList.add("privacy-consent-open");
-    acceptButton.focus();
+    checkbox.focus();
   }
 
+  checkbox.addEventListener("change", function () {
+    acceptButton.disabled = !checkbox.checked;
+  });
+
   acceptButton.addEventListener("click", function () {
+    if (!checkbox.checked) return;
     try {
       localStorage.setItem(STORAGE_KEY, VERSION);
     } catch (error) {
-      // Keep the consent panel visible if the browser blocks local storage.
-      acceptButton.textContent = "Не удалось сохранить. Разрешите хранение данных браузером";
+      acceptButton.textContent = "Разрешите сохранение данных браузером";
       return;
     }
     backdrop.hidden = true;
@@ -300,7 +306,7 @@
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      acceptButton.focus();
+      checkbox.focus();
     }
   }, true);
 })();
