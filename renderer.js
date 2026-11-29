@@ -336,9 +336,20 @@ async function refreshQuota() {
     return;
   }
   try {
-    const { data, error } = await supabaseClient.rpc('nova_get_my_balance');
-    if (error) throw error;
-    updateQuotaDisplay(data);
+    const { data, error } = await supabaseClient.functions.invoke('nova-balance', {
+      body: {}
+    });
+    if (error) {
+      let detail = error.message || 'Не удалось загрузить баланс.';
+      try {
+        if (error.context && typeof error.context.clone === 'function') {
+          const payload = await error.context.clone().json();
+          if (payload?.error) detail = payload.error;
+        }
+      } catch { /* Keep the SDK error message. */ }
+      throw new Error(detail);
+    }
+    updateQuotaDisplay(data?.quota || data);
   } catch (error) {
     console.warn('NOVA token balance is not available yet:', error?.message || error);
     updateQuotaDisplay(null);
