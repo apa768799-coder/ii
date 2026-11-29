@@ -6,6 +6,7 @@ const supabaseClient = window.supabase?.createClient
     })
   : null;
 let authSession = null;
+let authRecoveryMode = false;
 let novaQuota = null;
 
 // Browser fallback for GitHub Pages; Electron keeps using its native file/clipboard bridge.
@@ -453,6 +454,18 @@ async function getAccessToken() {
 }
 function updateAuthUI(session) {
   authSession = session || null;
+  if (authRecoveryMode) {
+    $('authSignedOut').hidden = true;
+    $('authSignedIn').hidden = true;
+    $('authRecoveryPanel').hidden = false;
+    $('settingsClose').hidden = true;
+    $('settingsHeading').textContent = 'Восстановление пароля';
+    $('settingsModal').classList.add('show');
+    $('settingsModal').setAttribute('aria-hidden', 'false');
+    setApiStatus(false);
+    return;
+  }
+  $('authRecoveryPanel').hidden = true;
   const signedIn = Boolean(authSession?.user);
   $('authSignedOut').hidden = signedIn;
   $('authSignedIn').hidden = !signedIn;
@@ -482,6 +495,13 @@ async function initializeSupabaseAuth() {
     if (error) throw error;
     updateAuthUI(data.session);
     supabaseClient.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        authRecoveryMode = true;
+        updateAuthUI(session);
+        $('authRecoveryStatus').textContent = 'Введи новый пароль и сохрани его.';
+        $('authNewPassword').focus();
+        return;
+      }
       updateAuthUI(session);
       if (event === 'SIGNED_IN' && session) closeSettings();
     });
@@ -1102,9 +1122,27 @@ $('settingsOpen').addEventListener('click', openSettings);
 $('settingsTop').addEventListener('click', openSettings);
 $('settingsClose').addEventListener('click', closeSettings);
 $('settingsModal').addEventListener('click', e => { if (e.target === $('settingsModal')) closeSettings(); });
+function authEmailValue() {
+  return $('authEmail').value.trim().toLowerCase();
+}
+function authErrorMessage(error, fallback) {
+  const message = String(error?.message || '');
+  const normalized = message.toLowerCase();
+  if (normalized.includes('invalid login credentials')) {
+    return 'Почта или пароль не совпадают. Проверь раскладку клавиатуры. Если забыл пароль — нажми «Забыли пароль?».';
+  }
+  if (normalized.includes('email not confirmed')) {
+    return 'Сначала подтверди почту. Нажми «Отправить письмо подтверждения повторно».';
+  }
+  if (normalized.includes('rate limit') || normalized.includes('too many requests')) {
+    return 'Слишком много попыток. Подожди минуту и попробуй ещё раз.';
+  }
+  return message || fallback;
+}
 $('authSignIn').addEventListener('click', async () => {
-  const email = $('authEmail').value.trim();
+  const email = authEmailValue();
   const password = $('authPassword').value;
+  if (!supabaseClient) { $('authStatus').textContent = 'Сервис входа не загрузился. Обнови страницу и попробуй снова.'; return; }
   if (!email || !password) { $('authStatus').textContent = 'Введи email и пароль.'; return; }
   $('authSignIn').disabled = true;
   $('authStatus').textContent = 'Проверяю данные…';
@@ -1115,29 +1153,91 @@ $('authSignIn').addEventListener('click', async () => {
     closeSettings();
     showToast('Вход выполнен');
   } catch (error) {
-    $('authStatus').textContent = error?.message || 'Не удалось войти.';
+    $('authStatus').textContent = authErrorMessage(error, 'Не удалось войти. Проверь данные и повтори попытку.');
   } finally { $('authSignIn').disabled = false; }
 });
 $('authSignUp').addEventListener('click', async () => {
-  const email = $('authEmail').value.trim();
+  const email = authEmailValue();
   const password = $('authPassword').value;
+  if (!supabaseClient) { $('authStatus').textContent = 'Сервис регистрации не загрузился. Обнови страницу и попробуй снова.'; return; }
   if (!email || !password) { $('authStatus').textContent = 'Введи email и пароль.'; return; }
   if (password.length < 8) { $('authStatus').textContent = 'Пароль должен содержать минимум 8 символов.'; return; }
   $('authSignUp').disabled = true;
   $('authStatus').textContent = 'Создаю аккаунт…';
   try {
-    const { data, error } = await supabaseClient.auth.signUp({ email, password, options: { emailRedirectTo: 'https://apa768799-coder.github.io/ii/' } });
+    const { data, error } = await supabaseClient.auth.signUp({
+      email, password,
+      options: { emailRedirectTo: 'https://apa768799-coder.github.io/ii/' }
+    });
     if (error) throw error;
     if (data.session) {
       updateAuthUI(data.session);
       closeSettings();
       showToast('Аккаунт создан. Добро пожаловать!');
     } else {
-      $('authStatus').textContent = 'Письмо для подтверждения отправлено на ' + email + '. Подтверди адрес по ссылке в письме, затем вернись сюда и войди.';
+      $('authStatus').textContent = 'Запрос обработан. Если это новый адрес — проверь входящие и папку «Спам». Открой самое последнее письмо от Supabase: ссылка одноразовая. Если аккаунт уже создавался, не регистрируйся снова — попробуй войти или восстановить пароль.';
     }
   } catch (error) {
-    $('authStatus').textContent = error?.message || 'Не удалось создать аккаунт.';
+    $('authStatus').textContent = authErrorMessage(error, 'Не удалось создать аккаунт.');
   } finally { $('authSignUp').disabled = false; }
+});
+$('authResendConfirmation').addEventListener('click', async () => {
+  const email = authEmailValue();
+  if (!supabaseClient) { $('authStatus').textContent = 'Сервис почты недоступен. Обнови страницу.'; return; }
+  if (!email) { $('authStatus').textContent = 'Сначала введи свой email.'; $('authEmail').focus(); return; }
+  const button = $('authResendConfirmation');
+  button.disabled = true;
+  $('authStatus').textContent = 'Отправляю письмо…';
+  try {
+    const { error } = await supabaseClient.auth.resend({
+      type: 'signup',
+      email,
+      options: { emailRedirectTo: 'https://apa768799-coder.github.io/ii/' }
+    });
+    if (error) throw error;
+    $('authStatus').textContent = 'Запрос на повторное письмо принят. Проверь входящие и «Спам»; используй только самое последнее письмо.';
+  } catch (error) {
+    const message = String(error?.message || '');
+    $('authStatus').textContent = message.toLowerCase().includes('already confirmed')
+      ? 'Эта почта уже подтверждена. Попробуй войти или восстановить пароль.'
+      : authErrorMessage(error, 'Не удалось отправить письмо. Подожди немного и попробуй ещё раз.');
+  } finally { button.disabled = false; }
+});
+$('authForgotPassword').addEventListener('click', async () => {
+  const email = authEmailValue();
+  if (!supabaseClient) { $('authStatus').textContent = 'Сервис восстановления не загрузился. Обнови страницу.'; return; }
+  if (!email) { $('authStatus').textContent = 'Введи email, и мы отправим ссылку для восстановления.'; $('authEmail').focus(); return; }
+  const button = $('authForgotPassword');
+  button.disabled = true;
+  $('authStatus').textContent = 'Отправляю ссылку восстановления…';
+  try {
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+      redirectTo: 'https://apa768799-coder.github.io/ii/'
+    });
+    if (error) throw error;
+    $('authStatus').textContent = 'Если для этого адреса есть аккаунт, письмо восстановления отправлено. Проверь входящие и «Спам».';
+  } catch (error) {
+    $('authStatus').textContent = authErrorMessage(error, 'Не удалось отправить письмо восстановления.');
+  } finally { button.disabled = false; }
+});
+$('authSaveNewPassword').addEventListener('click', async () => {
+  const password = $('authNewPassword').value;
+  if (password.length < 8) { $('authRecoveryStatus').textContent = 'Новый пароль должен содержать минимум 8 символов.'; return; }
+  const button = $('authSaveNewPassword');
+  button.disabled = true;
+  $('authRecoveryStatus').textContent = 'Сохраняю новый пароль…';
+  try {
+    const { error } = await supabaseClient.auth.updateUser({ password });
+    if (error) throw error;
+    authRecoveryMode = false;
+    $('authNewPassword').value = '';
+    const { data } = await supabaseClient.auth.getSession();
+    updateAuthUI(data.session);
+    closeSettings();
+    showToast('Пароль успешно изменён');
+  } catch (error) {
+    $('authRecoveryStatus').textContent = authErrorMessage(error, 'Не удалось изменить пароль. Запроси новую ссылку восстановления.');
+  } finally { button.disabled = false; }
 });
 async function redeemNovaPromo() {
   const code = $('promoCodeInput').value.trim().toUpperCase();
