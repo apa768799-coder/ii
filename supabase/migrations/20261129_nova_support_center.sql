@@ -88,7 +88,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 begin
   update public.nova_support_tickets
      set updated_at = now()
