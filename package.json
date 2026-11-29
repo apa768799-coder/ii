@@ -1,0 +1,41 @@
+{
+  "name": "nova-ai-desktop",
+  "version": "1.7.0",
+  "description": "NOVA AI — polished light workspace with persistent theme toggle and specialist-agent CODEX",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis",
+    "check": "node --check main.js && node --check preload.js && node --check renderer.js"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.novaai.desktop",
+    "productName": "NOVA AI",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "renderer.js",
+      "styles.css",
+      "package.json",
+      "nova-icon.ico"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "nova-icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}
