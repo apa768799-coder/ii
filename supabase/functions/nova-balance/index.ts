@@ -56,6 +56,7 @@ Deno.serve(async (req: Request) => {
         period_start: periodStart,
         used_tokens: 0,
         reserved_tokens: 0,
+        reserved_promo_tokens: 0,
       },
       { onConflict: "user_id", ignoreDuplicates: true },
     );
@@ -66,7 +67,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: row, error: readError } = await admin
     .from("nova_token_usage")
-    .select("period_start, used_tokens, reserved_tokens")
+    .select("period_start, used_tokens, reserved_tokens, promo_tokens, reserved_promo_tokens")
     .eq("user_id", authData.user.id)
     .maybeSingle();
 
@@ -77,6 +78,8 @@ Deno.serve(async (req: Request) => {
 
   let used = Number(row.used_tokens) || 0;
   let reserved = Number(row.reserved_tokens) || 0;
+  const promoTokens = Number(row.promo_tokens) || 0;
+  let reservedPromo = Number(row.reserved_promo_tokens) || 0;
   if (row.period_start !== periodStart) {
     const { error: resetError } = await admin
       .from("nova_token_usage")
@@ -84,6 +87,7 @@ Deno.serve(async (req: Request) => {
         period_start: periodStart,
         used_tokens: 0,
         reserved_tokens: 0,
+        reserved_promo_tokens: 0,
         updated_at: new Date().toISOString(),
       })
       .eq("user_id", authData.user.id);
@@ -93,14 +97,21 @@ Deno.serve(async (req: Request) => {
     }
     used = 0;
     reserved = 0;
+    reservedPromo = 0;
   }
 
+  const monthlyRemaining = Math.max(0, MONTHLY_LIMIT - used - reserved);
+  const promoRemaining = Math.max(0, promoTokens - reservedPromo);
   return json({
     quota: {
       limit_tokens: MONTHLY_LIMIT,
       used_tokens: used,
       reserved_tokens: reserved,
-      remaining_tokens: Math.max(0, MONTHLY_LIMIT - used - reserved),
+      promo_tokens: promoTokens,
+      reserved_promo_tokens: reservedPromo,
+      monthly_remaining_tokens: monthlyRemaining,
+      promo_remaining_tokens: promoRemaining,
+      remaining_tokens: monthlyRemaining + promoRemaining,
       period_start: periodStart,
     },
   });
