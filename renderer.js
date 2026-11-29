@@ -350,7 +350,11 @@ function updateAuthUI(session) {
   $('profileName').textContent = signedIn ? (authSession.user.email || 'Мой аккаунт') : 'Моё пространство';
   $('profileSubtitle').textContent = signedIn ? 'Аккаунт NOVA AI' : 'Войдите в аккаунт';
   setApiStatus(signedIn);
-  if (!signedIn) openSettings();
+  if (signedIn) {
+    closeSettings();
+  } else {
+    openSettings();
+  }
 }
 async function initializeSupabaseAuth() {
   if (!supabaseClient) {
