@@ -657,6 +657,14 @@ html[data-theme="light"] .codex-agent-role{font-size:8.5px}
 .auth-account-card small{margin-bottom:4px;color:#789c89;font-size:7px;letter-spacing:1.2px}
 .auth-account-card strong{color:#e0eee5;font-size:10px;overflow-wrap:anywhere}
 .auth-signout{width:100%;height:39px}
+.auth-help-actions{display:flex;flex-direction:column;align-items:flex-start;gap:7px;margin-top:11px}
+.auth-help-actions .text-btn{padding:3px 0;border:0;background:transparent;color:#8ec7a7;font-size:9px;text-align:left;cursor:pointer}
+.auth-help-actions .text-btn:hover{color:#c5f3d5;text-decoration:underline}
+.auth-help-actions button:disabled{opacity:.55;cursor:wait}
+#authRecoveryPanel .settings-description{margin-bottom:17px}
+#authRecoveryPanel .auth-actions{margin-top:10px}
+#authRecoveryPanel .auth-status{color:#91b6a2}
+
 
 
 /* First-visit privacy consent drawer */
