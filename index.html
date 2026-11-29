@@ -33,9 +33,9 @@
       <div><strong>Место для смелых идей</strong><p>Собирай мысли, проверяй решения и доводи проекты до результата.</p></div>
     </div>
     <div class="sidebar-footer">
-      <div class="provider-row"><span class="provider-mark">A</span><span class="provider-copy"><strong>APInex</strong><small id="sidebarKeyState">Ключ не добавлен</small></span><span class="provider-indicator" id="providerIndicator"></span></div>
+      <div class="provider-row"><span class="provider-mark">A</span><span class="provider-copy"><strong>APInex</strong><small id="sidebarKeyState">Вход не выполнен</small></span><span class="provider-indicator" id="providerIndicator"></span></div>
       <button id="settingsOpen" class="sidebar-settings"><span class="settings-glyph">☷</span> Настройки подключения <span class="arrow">↗</span></button>
-      <div class="profile-row"><div class="profile-avatar">N</div><div class="profile-info"><strong>Моё пространство</strong><small>Локально на этом ПК</small></div><span class="profile-version">PERSONAL</span></div>
+      <div class="profile-row"><div class="profile-avatar">N</div><div class="profile-info"><strong id="profileName">Моё пространство</strong><small id="profileSubtitle">Войдите в аккаунт</small></div><span class="profile-version">PERSONAL</span></div>
     </div>
   </aside>
 
@@ -50,7 +50,7 @@
         </nav>
       </div>
       <div class="topbar-actions">
-        <div class="connection-pill" id="apiStatus"><span class="status-dot"></span><span id="apiStatusText">Не подключено</span></div>
+        <div class="connection-pill" id="apiStatus"><span class="status-dot"></span><span id="apiStatusText">Нужен вход</span></div>
         <div class="model-picker-wrap" title="Выбрать ИИ под задачу">
           <button id="modelPickerButton" class="model-picker-button" type="button" aria-haspopup="dialog" aria-expanded="false">
             <span class="model-icon">✳</span><span class="model-picker-copy"><strong id="modelCurrentName">GLM 5.3 FlashX</strong><small id="modelCurrentHint">Универсальные задачи и быстрые правки</small></span><span class="select-chevron">⌄</span>
@@ -212,22 +212,41 @@
 </div>
 
 <div class="modal-backdrop" id="settingsModal" aria-hidden="true">
-  <section class="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settingsHeading">
+  <section class="settings-dialog auth-dialog" role="dialog" aria-modal="true" aria-labelledby="settingsHeading">
     <button class="modal-close" id="settingsClose" aria-label="Закрыть">×</button>
-    <div class="settings-topline"><div class="settings-symbol">A</div><span class="settings-eyebrow">ПОДКЛЮЧЕНИЕ СЕРВИСА</span></div>
-    <h2 id="settingsHeading">Подключи свой APInex</h2>
-    <p class="settings-description">Вставь API-ключ из личного кабинета. NOVA отправляет запросы через APInex, а ключ хранится в защищённом хранилище Windows, когда оно доступно.</p>
-    <label class="settings-label" for="apiKey">ТВОЙ API-КЛЮЧ</label>
-    <div class="key-input-wrap"><input id="apiKey" type="password" placeholder="sk-apx-••••••••••••" autocomplete="off"><button id="toggleKey" class="key-toggle" type="button">Показать</button></div>
-    <div class="key-help">Нет ключа? Создай его в личном кабинете APInex.</div>
-    <div class="settings-info"><span class="info-icon">i</span><span>Доступность моделей, бесплатные лимиты и дневные квоты устанавливает APInex. NOVA не видит пароль от твоего кабинета.</span></div>
-    <div class="settings-actions"><button id="openApiSite" class="secondary-btn">Открыть кабинет ↗</button><button id="saveSettings" class="primary-btn">Сохранить ключ</button></div>
-    <div class="settings-test-row"><button id="testConnection" class="test-button" type="button">Проверить подключение</button><span id="testStatus" class="test-status">Проверка отправит короткий тестовый запрос.</span></div>
-    <div class="privacy-line"><span>●</span> Ключ хранится локально на этом компьютере</div>
+    <div class="settings-topline"><div class="settings-symbol">N</div><span class="settings-eyebrow">АККАУНТ NOVA AI</span></div>
+    <div id="authSignedOut">
+      <h2 id="settingsHeading">Вход в NOVA AI</h2>
+      <p class="settings-description">Войди в аккаунт или создай новый. Подключение к ИИ защищено авторизацией Supabase.</p>
+      <label class="settings-label" for="authEmail">EMAIL</label>
+      <div class="key-input-wrap auth-input-wrap"><input id="authEmail" type="email" placeholder="name@example.com" autocomplete="email"></div>
+      <label class="settings-label auth-password-label" for="authPassword">ПАРОЛЬ</label>
+      <div class="key-input-wrap auth-input-wrap"><input id="authPassword" type="password" placeholder="Не менее 8 символов" autocomplete="current-password"></div>
+      <div class="settings-actions auth-actions">
+        <button id="authSignIn" class="primary-btn" type="button">Войти</button>
+        <button id="authSignUp" class="secondary-btn" type="button">Создать аккаунт</button>
+      </div>
+      <div class="auth-status" id="authStatus" role="status" aria-live="polite">Используй свой email и пароль.</div>
+    </div>
+    <div id="authSignedIn" hidden>
+      <h2 id="signedInHeading">Аккаунт подключён</h2>
+      <p class="settings-description">Ты вошёл в NOVA AI. Запросы отправляются через защищённую серверную функцию.</p>
+      <div class="auth-account-card"><span class="auth-account-mark">✓</span><div><small>ТЕКУЩИЙ АККАУНТ</small><strong id="authAccountEmail"></strong></div></div>
+      <div class="settings-actions"><button id="authSignOut" class="secondary-btn auth-signout" type="button">Выйти из аккаунта</button></div>
+      <div class="auth-status" id="authAccountStatus" role="status">Сессия Supabase активна.</div>
+    </div>
+    <div class="privacy-line"><span>●</span> APInex API-ключ хранится только на сервере</div>
   </section>
 </div>
 
 <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+<script>
+window.NOVA_SUPABASE_CONFIG = {
+  url: "https://nagsldislvndtloinxfy.supabase.co",
+  publishableKey: "sb_publishable_w9iXVY8BZI6oCqx2SUHQJA_LQSzNxji"
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="renderer.js"></script>
 </body>
 </html>
