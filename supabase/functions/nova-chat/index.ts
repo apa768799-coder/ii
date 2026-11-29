@@ -44,13 +44,15 @@ async function settleUsage(
   admin: ReturnType<typeof createClient>,
   userId: string,
   periodStart: string,
-  reservedTokens: number,
+  monthlyReservedTokens: number,
+  promoReservedTokens: number,
   actualTokens: number,
 ) {
   const { data, error } = await admin.rpc("nova_usage_settle", {
     p_user_id: userId,
     p_period_start: periodStart,
-    p_reserved_tokens: reservedTokens,
+    p_monthly_reserved_tokens: monthlyReservedTokens,
+    p_promo_reserved_tokens: promoReservedTokens,
     p_actual_tokens: actualTokens,
   });
   if (error) {
@@ -137,7 +139,7 @@ Deno.serve(async (req: Request) => {
   }
   if (!reservation.allowed) {
     return json({
-      error: "Лимит на этот месяц исчерпан. Баланс обновится в начале следующего месяца.",
+      error: "Токены закончились. Месячный баланс обновится в начале следующего месяца; бонусы можно получить по промокоду.",
       quota: reservation,
     }, 429);
   }
@@ -159,7 +161,14 @@ Deno.serve(async (req: Request) => {
       signal: AbortSignal.timeout(75000),
     });
   } catch (error) {
-    await settleUsage(admin, authData.user.id, reservation.period_start, reservedTokens, 0);
+    await settleUsage(
+      admin,
+      authData.user.id,
+      reservation.period_start,
+      Number(reservation.monthly_reserved_tokens) || 0,
+      Number(reservation.promo_reserved_tokens) || 0,
+      0,
+    );
     console.error("APInex network error:", error);
     return json({ error: "Не удалось связаться с AI-провайдером. Попробуй позже." }, 502);
   }
@@ -168,12 +177,26 @@ Deno.serve(async (req: Request) => {
   try {
     result = await upstream.json();
   } catch {
-    await settleUsage(admin, authData.user.id, reservation.period_start, reservedTokens, 0);
+    await settleUsage(
+      admin,
+      authData.user.id,
+      reservation.period_start,
+      Number(reservation.monthly_reserved_tokens) || 0,
+      Number(reservation.promo_reserved_tokens) || 0,
+      0,
+    );
     return json({ error: "APInex вернул некорректный ответ." }, 502);
   }
 
   if (!upstream.ok) {
-    await settleUsage(admin, authData.user.id, reservation.period_start, reservedTokens, 0);
+    await settleUsage(
+      admin,
+      authData.user.id,
+      reservation.period_start,
+      Number(reservation.monthly_reserved_tokens) || 0,
+      Number(reservation.promo_reserved_tokens) || 0,
+      0,
+    );
     console.error("APInex request failed:", upstream.status);
     return json(
       { error: upstream.status === 429 ? "APInex временно ограничил запросы. Попробуй позже." : "Ошибка запроса к AI-провайдеру." },
@@ -192,7 +215,8 @@ Deno.serve(async (req: Request) => {
     admin,
     authData.user.id,
     reservation.period_start,
-    reservedTokens,
+    Number(reservation.monthly_reserved_tokens) || 0,
+    Number(reservation.promo_reserved_tokens) || 0,
     actualTokens,
   );
 
