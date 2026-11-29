@@ -55,7 +55,7 @@
           <button id="navDeveloper" class="workspace-tab developer-tab" type="button"><span class="workspace-tab-icon">⌘</span> DEV</button>
           <button id="navResearch" class="workspace-tab" type="button"><span class="workspace-tab-icon">⌕</span> RESEARCH</button>
           <button id="navCompare" class="workspace-tab" type="button"><span class="workspace-tab-icon">⇄</span> LAB</button>
-          <button id="navTools" class="workspace-tab" type="button"><span class="workspace-tab-icon">✳</span> TOOLS</button>
+          <button id="navTools" class="workspace-tab" type="button"><span class="workspace-tab-icon">✳</span> TOOLS</button><button id="navAgents" class="workspace-tab" type="button">♙ AGENTS</button><button id="navPlugins" class="workspace-tab" type="button">⌘ PLUGINS</button>
         </nav>
       </div>
       <div class="topbar-actions">
@@ -201,7 +201,8 @@
       </div>
     </section>
 
-    <section class="conversation" id="conversation">
+<section id="agentsWorkspace" class="agents-workspace" hidden><div class="extension-page"><header class="extension-heading"><span class="dev-eyebrow">NOVA / AGENT STUDIO</span><h1>Your <em>AI team.</em></h1><p>24 специализированных агентов уже доступны в CODEX. Здесь создавай персональных помощников с собственными инструкциями и моделью.</p><button id="agentCreateOpen" class="dev-primary">＋ Создать агента</button></header><h2>Готовые агенты</h2><div id="agentPresetGrid" class="agent-grid"></div><h2>Мои агенты</h2><div id="customAgentGrid" class="agent-grid"></div></div></section>
+<section id="pluginsWorkspace" class="plugins-workspace" hidden><div class="extension-page"><header class="extension-heading"><span class="dev-eyebrow">NOVA / PLUGIN MARKETPLACE</span><h1>Extend your <em>workspace.</em></h1><p>Включай встроенные инструменты NOVA. Внешние интеграции показаны отдельно и не считаются подключёнными без серверной настройки.</p><span id="pluginEnabledCount" class="extension-chip">0 активных</span></header><div class="plugin-filter-row"><button class="plugin-filter active" data-plugin-filter="all">Все</button><button class="plugin-filter" data-plugin-filter="builtin">Встроенные</button><button class="plugin-filter" data-plugin-filter="external">Внешние</button></div><div id="pluginGrid" class="plugin-grid"></div><p class="plugin-security-note">Для GitHub, Google Drive, Telegram, Calendar и Web Search потребуются отдельная авторизация и безопасная серверная интеграция. Не вставляй секретные ключи сюда.</p></div></section><section class="conversation" id="conversation">
       <div id="welcome" class="welcome-screen">
         <div class="hero-overline"><span class="overline-dot"></span> ТВОЯ ИИ-МАСТЕРСКАЯ <span class="overline-rule"></span><span class="overline-note">24 МОДЕЛИ · ОДНО ПРОСТРАНСТВО</span></div>
         <div class="hero-layout">
@@ -269,7 +270,7 @@
   </section>
 </div>
 
-<div class="modal-backdrop show" id="settingsModal" aria-hidden="false">
+<div class="modal-backdrop" id="agentCreateModal" aria-hidden="true"><section class="settings-dialog extension-dialog" role="dialog" aria-modal="true"><button class="modal-close" id="agentCreateClose">×</button><h2>Создать агента</h2><label class="settings-label" for="agentName">Имя</label><input id="agentName" maxlength="48" placeholder="Например, Архитектор игр"><label class="settings-label" for="agentRole">Специализация</label><input id="agentRole" maxlength="90" placeholder="Разработка multiplayer-игр"><label class="settings-label" for="agentModel">Модель</label><select id="agentModel"></select><label class="settings-label" for="agentInstructions">Инструкции</label><textarea id="agentInstructions" rows="5" maxlength="6000" placeholder="Как агент должен работать?"></textarea><button id="agentCreateSave" class="primary-btn" type="button">Сохранить агента</button><p id="agentCreateStatus" class="settings-status"></p></section></div><div class="modal-backdrop show" id="settingsModal" aria-hidden="false">
   <section class="settings-dialog auth-dialog" role="dialog" aria-modal="true" aria-labelledby="settingsHeading">
     <button class="modal-close" id="settingsClose" aria-label="Закрыть">×</button>
     <div class="settings-topline"><div class="settings-symbol">N</div><span class="settings-eyebrow">АККАУНТ NOVA AI</span></div>
