@@ -86,8 +86,9 @@ create policy nova_support_message_insert
 create or replace function public.nova_support_touch_ticket()
 returns trigger
 language plpgsql
+security definer
 set search_path = public
-as $$
+as $
 begin
   update public.nova_support_tickets
      set updated_at = now()
@@ -95,6 +96,8 @@ begin
   return new;
 end;
 $$;
+
+revoke all on function public.nova_support_touch_ticket() from public, anon, authenticated;
 
 drop trigger if exists nova_support_message_touch_ticket on public.nova_support_messages;
 create trigger nova_support_message_touch_ticket
