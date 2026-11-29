@@ -51,7 +51,7 @@
         <div class="topbar-title"><span class="tiny-label" id="workspaceEyebrow">ЛИЧНАЯ МАСТЕРСКАЯ</span><div class="title-line"><strong id="chatTitle">Новый диалог</strong><button id="renameChat" class="rename-button" title="Переименовать диалог" aria-label="Переименовать диалог">✎</button></div></div>
         <nav class="workspace-switcher" aria-label="Разделы NOVA">
           <button id="navChat" class="workspace-tab active" type="button" aria-current="page"><span class="workspace-tab-icon">◉</span> Чат</button>
-          <button id="navCodex" class="workspace-tab codex-tab" type="button"><span class="workspace-tab-icon">⌘</span> CODEX <span class="workspace-tab-count">16</span></button>
+          <button id="navCodex" class="workspace-tab codex-tab" type="button"><span class="workspace-tab-icon">⌘</span> CODEX <span class="workspace-tab-count">24</span></button>
         </nav>
       </div>
       <div class="topbar-actions">
@@ -75,6 +75,14 @@
             <option value="free/hy4">HY 4</option>
             <option value="free/minimax-m3.1-flash">MiniMax M3.1 Flash</option>
             <option value="free/gpt-6-luna">GPT 6 Luna</option>
+<option value="free/glm-5.3">GLM 5.3</option>
+            <option value="free/mimo-v2.6-flash">Mimo V2.6 Flash</option>
+            <option value="free/minimax-m3">MiniMax M3</option>
+            <option value="free/claude-sonnet-4.6">Claude 4.6 Sonnet</option>
+            <option value="free/claude-opus-4.6">Claude 4.6 Opus</option>
+            <option value="free/gemini-3.1-pro">Gemini 3.1 Pro</option>
+            <option value="free/kimi-k2.8">Kimi K2.8</option>
+            <option value="free/drex-v2.0">Drex 2.0</option>
             <option value="free/jev-1.13">Jev 1.13</option>
             <option value="free/deepseek-v4-flash-0731">Deepseek V4 Flash</option>
           </select>
@@ -92,14 +100,14 @@
           <div>
             <div class="codex-page-eyebrow"><span class="codex-live-dot"></span> КОМАНДНОЕ РАБОЧЕЕ ПРОСТРАНСТВО</div>
             <h1>NOVA <em>CODEX</em></h1>
-            <p>16 специализированных агентов работают каждый в своей роли. Главный координатор проверяет идеи и собирает единое решение.</p>
+            <p>24 специализированных агента работают каждый в своей роли. Главный координатор проверяет идеи и собирает единое решение.</p>
           </div>
           <div class="codex-heading-mark" aria-hidden="true"><span>⌘</span><i></i><b></b><u></u></div>
         </div>
 
         <div class="codex-pipeline" id="codexPipeline" aria-label="Этапы работы CODEX">
           <div class="codex-pipeline-step is-active" data-codex-phase="brief"><span>01</span><b>Задача</b></div><i></i>
-          <div class="codex-pipeline-step" data-codex-phase="agents"><span>02</span><b>16 агентов</b></div><i></i>
+          <div class="codex-pipeline-step" data-codex-phase="agents"><span>02</span><b>24 агента</b></div><i></i>
           <div class="codex-pipeline-step" data-codex-phase="review"><span>03</span><b>Проверка и синтез</b></div><i></i>
           <div class="codex-pipeline-step" data-codex-phase="result"><span>04</span><b>Результат</b></div>
         </div>
@@ -121,13 +129,13 @@
               <div class="codex-context-foot"><span>До 300 000 символов</span><span>Текст передаётся моделям как данные; код не запускается автоматически.</span></div>
             </div>
             <div class="codex-run-footer">
-              <div class="codex-run-explain"><span class="codex-run-shield">ⓘ</span><span><strong>До 17 запросов API</strong><small>16 профильных агентов + один главный координатор. Расходуются квоты APInex.</small></span></div>
+              <div class="codex-run-explain"><span class="codex-run-shield">ⓘ</span><span><strong>До 25 запросов API</strong><small>24 профильных агента + один главный координатор. Расходуются квоты APInex.</small></span></div>
               <button id="codexRunBtn" class="codex-run-button" type="button"><span>Запустить команду агентов</span><b>↗</b></button>
             </div>
           </section>
 
           <aside class="codex-team-card">
-            <div class="codex-card-topline"><div><span class="codex-card-kicker">02 / КОМАНДА</span><h2>Специализированные агенты</h2></div><span class="codex-team-total"><b>16</b> АГЕНТОВ</span></div>
+            <div class="codex-card-topline"><div><span class="codex-card-kicker">02 / КОМАНДА</span><h2>Специализированные агенты</h2></div><span class="codex-team-total"><b>24</b> АГЕНТА</span></div>
             <p class="codex-team-intro">Каждому агенту назначена отдельная специализация. Они параллельно разбирают задачу со своей стороны, а не повторяют один и тот же запрос.</p>
             <div class="codex-team-grid" id="codexTeamGrid"></div>
             <div class="codex-synthesis-choice"><span class="synthesis-symbol">✳</span><span><strong>Финальный синтез</strong><small>Сейчас выбрана: <b id="codexSynthesisName">GLM 5.3 FlashX</b></small></span><button id="codexChooseSynthesis" type="button">Изменить ↗</button></div>
@@ -136,7 +144,7 @@
         </div>
 
         <section class="codex-progress-panel" id="codexProgressPanel" hidden>
-          <div class="codex-progress-heading"><div><span class="codex-card-kicker">03 / ВЫПОЛНЕНИЕ</span><h2>Агенты в работе</h2></div><span class="codex-progress-counter" id="codexProgressCounter">0 / 16</span></div>
+          <div class="codex-progress-heading"><div><span class="codex-card-kicker">03 / ВЫПОЛНЕНИЕ</span><h2>Агенты в работе</h2></div><span class="codex-progress-counter" id="codexProgressCounter">0 / 24</span></div>
           <div class="codex-progress-overview"><div class="codex-progress-rail"><span id="codexProgressFill"></span></div><p id="codexProgressStatus">Подготовка команды…</p></div>
         </section>
 
@@ -150,7 +158,7 @@
 
     <section class="conversation" id="conversation">
       <div id="welcome" class="welcome-screen">
-        <div class="hero-overline"><span class="overline-dot"></span> ТВОЯ ИИ-МАСТЕРСКАЯ <span class="overline-rule"></span><span class="overline-note">16 МОДЕЛЕЙ · ОДНО ПРОСТРАНСТВО</span></div>
+        <div class="hero-overline"><span class="overline-dot"></span> ТВОЯ ИИ-МАСТЕРСКАЯ <span class="overline-rule"></span><span class="overline-note">24 МОДЕЛИ · ОДНО ПРОСТРАНСТВО</span></div>
         <div class="hero-layout">
           <div class="hero-copy">
             <div class="hero-kicker">ДУМАЙ ШИРЕ. СОЗДАВАЙ СМЕЛЕЕ.</div>
@@ -207,7 +215,7 @@
 <div class="model-modal-backdrop" id="modelPickerModal" aria-hidden="true">
   <section class="model-dialog" role="dialog" aria-modal="true" aria-labelledby="modelDialogHeading">
     <header class="model-dialog-header"><div><span class="model-dialog-eyebrow">NOVA MODEL SELECTOR</span><h2 id="modelDialogHeading">Какой ИИ подойдёт для задачи?</h2><p>Выбирай по назначению, а не только по названию.</p></div><button class="model-dialog-close" id="modelPickerClose" type="button" aria-label="Закрыть">×</button></header>
-    <label class="model-search"><span>⌕</span><input id="modelSearch" type="search" placeholder="Найти модель или задачу…"><kbd>16 моделей</kbd></label>
+    <label class="model-search"><span>⌕</span><input id="modelSearch" type="search" placeholder="Найти модель или задачу…"><kbd>24 модели</kbd></label>
     <div class="model-filter-row" id="modelFilters">
       <button type="button" class="active" data-model-filter="all">Все</button><button type="button" data-model-filter="code">Код и разработка</button><button type="button" data-model-filter="reasoning">Сложные задачи</button><button type="button" data-model-filter="writing">Текст и идеи</button><button type="button" data-model-filter="speed">Быстрые ответы</button>
     </div>
