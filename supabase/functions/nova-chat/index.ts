@@ -36,8 +36,8 @@ function json(data: unknown, status = 200) {
 
 function estimateInputTokens(messages: Array<{ role: string; content: string }>) {
   const chars = messages.reduce((total, message) => total + message.content.length, 0);
-  // Conservative estimate; exact provider usage is used when APInex returns it.
-  return Math.ceil(chars / 2);
+  // Conservative upper-bound estimate before the provider returns exact usage.
+  return chars;
 }
 
 async function settleUsage(
@@ -107,6 +107,7 @@ Deno.serve(async (req: Request) => {
   if (!Array.isArray(messages) || messages.length === 0 || messages.length > 100) {
     return json({ error: "Invalid messages" }, 400);
   }
+  let totalCharacters = 0;
   for (const message of messages) {
     if (
       !message ||
@@ -116,12 +117,16 @@ Deno.serve(async (req: Request) => {
     ) {
       return json({ error: "Invalid message format" }, 400);
     }
+    totalCharacters += message.content.length;
   }
 
-  const reservedTokens = Math.min(
-    MONTHLY_LIMIT,
-    estimateInputTokens(messages) + MAX_OUTPUT_TOKENS,
-  );
+  if (totalCharacters + MAX_OUTPUT_TOKENS > MONTHLY_LIMIT) {
+    return json({
+      error: "Сообщение слишком большое для оставшегося лимита. Сократи контекст и попробуй снова.",
+    }, 413);
+  }
+
+  const reservedTokens = estimateInputTokens(messages) + MAX_OUTPUT_TOKENS;
   const { data: reservation, error: reserveError } = await admin.rpc("nova_usage_reserve", {
     p_user_id: authData.user.id,
     p_reserved_tokens: reservedTokens,
