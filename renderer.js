@@ -355,14 +355,18 @@ function updateQuotaDisplay(balance) {
   const limit = Math.max(1, Number(novaQuota.limit_tokens) || 100000);
   const used = Math.max(0, Number(novaQuota.used_tokens) || 0);
   const reserved = Math.max(0, Number(novaQuota.reserved_tokens) || 0);
-  const remaining = Math.max(0, Number(novaQuota.remaining_tokens ?? (limit - used - reserved)));
+  const promo = Math.max(0, Number(novaQuota.promo_tokens) || 0);
+  const reservedPromo = Math.max(0, Number(novaQuota.reserved_promo_tokens) || 0);
+  const monthlyRemaining = Math.max(0, Number(novaQuota.monthly_remaining_tokens ?? (limit - used - reserved)));
+  const promoRemaining = Math.max(0, Number(novaQuota.promo_remaining_tokens ?? (promo - reservedPromo)));
+  const remaining = Math.max(0, Number(novaQuota.remaining_tokens ?? (monthlyRemaining + promoRemaining)));
   const percent = Math.min(100, Math.round(((used + reserved) / limit) * 100));
   card.hidden = false;
   $('novaQuotaRemaining').textContent = formatQuotaNumber(remaining);
   $('novaQuotaFill').style.width = percent + '%';
-  $('novaQuotaCaption').textContent = formatQuotaNumber(used) + ' использовано';
-  $('novaQuotaUsed').textContent = formatQuotaNumber(limit) + ' / мес.';
-  card.title = 'Остаток: ' + formatQuotaNumber(remaining) + ' токенов. Зарезервировано: ' + formatQuotaNumber(reserved) + '.';
+  $('novaQuotaCaption').textContent = formatQuotaNumber(used + reserved) + ' / ' + formatQuotaNumber(limit) + ' в месяц';
+  $('novaQuotaUsed').textContent = 'Бонусы: ' + formatQuotaNumber(promoRemaining);
+  card.title = 'Всего осталось ' + formatQuotaNumber(remaining) + ' токенов. Месячный остаток: ' + formatQuotaNumber(monthlyRemaining) + '. Бонусы: ' + formatQuotaNumber(promoRemaining) + '.';
 }
 async function refreshQuota() {
   if (!supabaseClient || !authSession?.user) {
@@ -1091,6 +1095,51 @@ $('authSignUp').addEventListener('click', async () => {
   } catch (error) {
     $('authStatus').textContent = error?.message || 'Не удалось создать аккаунт.';
   } finally { $('authSignUp').disabled = false; }
+});
+async function redeemNovaPromo() {
+  const code = $('promoCodeInput').value.trim().toUpperCase();
+  if (!code) {
+    $('promoRedeemStatus').textContent = 'Введи промокод.';
+    return;
+  }
+  const button = $('promoRedeemBtn');
+  button.disabled = true;
+  $('promoRedeemStatus').textContent = 'Проверяю промокод…';
+  try {
+    const token = await getAccessToken();
+    if (!token) return;
+    const { data, error } = await supabaseClient.functions.invoke('nova-redeem', {
+      body: { code }
+    });
+    if (error) {
+      let detail = error.message || 'Не удалось активировать промокод.';
+      try {
+        if (error.context && typeof error.context.clone === 'function') {
+          const payload = await error.context.clone().json();
+          if (payload?.error) detail = payload.error;
+        }
+      } catch { /* Use the SDK error text. */ }
+      throw new Error(detail);
+    }
+    if (!data?.success) throw new Error(data?.error || 'Промокод не принят.');
+    $('promoCodeInput').value = '';
+    updateQuotaDisplay(data.quota);
+    $('promoRedeemStatus').textContent = data.message || 'Промокод успешно активирован.';
+    showToast('Начислен бонус: 1 000 000 токенов');
+  } catch (error) {
+    $('promoRedeemStatus').textContent = error?.message || 'Не удалось активировать промокод.';
+    showToast(error?.message || 'Ошибка промокода', 'error');
+  } finally {
+    button.disabled = false;
+    refreshQuota();
+  }
+}
+$('promoRedeemBtn').addEventListener('click', redeemNovaPromo);
+$('promoCodeInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    redeemNovaPromo();
+  }
 });
 $('authSignOut').addEventListener('click', async () => {
   $('authSignOut').disabled = true;
