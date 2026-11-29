@@ -75,6 +75,14 @@ const MODEL_GUIDE = [
   {id:'free/hy4',name:'HY 4',tag:'Общение и анализ',hint:'Альтернатива для общих вопросов и сравнения ответов.',best:'Универсальные запросы, объяснения, обсуждение вариантов.',filters:['reasoning','writing']},
   {id:'free/minimax-m3.1-flash',name:'MiniMax M3.1 Flash',tag:'Быстрый текст',hint:'Для быстрых черновиков и диалоговых задач.',best:'Короткие тексты, идеи, повседневные вопросы.',filters:['writing','speed']},
   {id:'free/gpt-6-luna',name:'GPT 6 Luna',tag:'Универсальная',hint:'Отдельный маршрут APInex; не следует путать с официальным продуктом OpenAI.',best:'Можно проверить на общих запросах и сравнить с другими моделями.',filters:['reasoning','writing']},
+  {id:'free/glm-5.3',name:'GLM 5.3',tag:'Универсальная',hint:'Для разноплановых запросов и последовательной работы.',best:'Общие вопросы, анализ и задачи разработки.',filters:["code","reasoning"]},
+  {id:'free/mimo-v2.6-flash',name:'Mimo V2.6 Flash',tag:'Быстрые ответы',hint:'Быстрый вариант для повседневных задач и коротких запросов.',best:'Короткие объяснения, черновики и оперативные подсказки.',filters:["writing","speed"]},
+  {id:'free/minimax-m3',name:'MiniMax M3',tag:'Универсальная',hint:'Дополнительная модель для сложных и повседневных диалогов.',best:'Общие задачи, анализ и генерация текста.',filters:["reasoning","writing"]},
+  {id:'free/claude-sonnet-4.6',name:'Claude 4.6 Sonnet',tag:'Код и анализ',hint:'Попробуй для программирования, анализа и аккуратной работы с текстом.',best:'Разработка, ревью кода, структурированные объяснения.',filters:["code","reasoning"],badge:'Для разработки'},
+  {id:'free/claude-opus-4.6',name:'Claude 4.6 Opus',tag:'Глубокий анализ',hint:'Вариант для многошаговых задач и подробного разбора.',best:'Архитектура, сложный анализ, большие задачи.',filters:["code","reasoning"],badge:'Для сложных задач'},
+  {id:'free/gemini-3.1-pro',name:'Gemini 3.1 Pro',tag:'Сложные задачи',hint:'Попробуй для комплексных запросов и длинных инструкций.',best:'Анализ, планирование, технические и творческие задачи.',filters:["reasoning","writing"]},
+  {id:'free/kimi-k2.8',name:'Kimi K2.8',tag:'Большой контекст',hint:'Альтернатива для работы с длинными материалами.',best:'Большие документы, длинные диалоги и анализ контекста.',filters:["reasoning","writing"]},
+  {id:'free/drex-v2.0',name:'Drex 2.0',tag:'Экспериментальная',hint:'Новая модель из каталога APInex — оцени её на своих запросах.',best:'Сравнительные тесты и нестандартные задачи.',filters:["reasoning","writing"]},
   {id:'free/jev-1.13',name:'Jev 1.13',tag:'Экспериментальная',hint:'Специализация по одному названию неясна — лучше сначала протестировать.',best:'Сравнительные тесты и нестандартные короткие запросы.',filters:['writing']},
   {id:'free/deepseek-v4-flash-0731',name:'Deepseek V4 Flash',tag:'Быстрый код',hint:'Попробуй для коротких технических вопросов и небольших исправлений.',best:'Разбор фрагмента кода, объяснение ошибок, простые правки.',filters:['code','speed']}
 ];
@@ -94,7 +102,15 @@ const CODEX_AGENT_GUIDE = [
   {name:'Инженер интеграций', role:'Сервисы и совместимость', icon:'⤴'},
   {name:'Технический автор', role:'Документация и шаги', icon:'≡'},
   {name:'Критический рецензент', role:'Слабые места и ошибки', icon:'⚑'},
-  {name:'Интегратор решения', role:'Единый результат', icon:'✳'}
+  {name:'Интегратор решения', role:'Единый результат', icon:'✳'},
+  {name:'Инженер AI-интеграций', role:'Подключение новых моделей', icon:'⌘'},
+  {name:'Специалист по языковым моделям', role:'Качество ответов и промпты', icon:'✳'},
+  {name:'Инженер API', role:'Контракты и совместимость', icon:'⇄'},
+  {name:'Эксперт по коду', role:'Ревью и рефакторинг', icon:'⌑'},
+  {name:'Аналитик контекста', role:'Длинные документы и данные', icon:'▤'},
+  {name:'Исследователь решений', role:'Сравнение подходов', icon:'⌕'},
+  {name:'Тестировщик моделей', role:'Доступность и ошибки провайдера', icon:'✓'},
+  {name:'Финальный редактор', role:'Ясность и качество результата', icon:'≡'}
 ];
 const MODEL_FILTER_LABELS = {all:'Все',code:'Код и разработка',reasoning:'Сложные задачи',writing:'Текст и идеи',speed:'Быстрые ответы'};
 
@@ -114,7 +130,15 @@ const CODEX_AGENT_FOCUS = [
   'Проверь внешние API, интеграции, совместимость, таймауты и повторы.',
   'Подготовь ясную документацию, список файлов и инструкцию применения.',
   'Найди противоречия, слабые предположения и недоказанные утверждения.',
-  'Собери рекомендации в практичное и непротиворечивое решение.'
+  'Собери рекомендации в практичное и непротиворечивое решение.',
+  'Проверь подключение новых AI-моделей, идентификаторы и совместимость API.',
+  'Оцени качество инструкций, системных промптов и стабильность поведения моделей.',
+  'Проверь контракты запросов и ответов, заголовки, форматы и обработку ошибок.',
+  'Найди возможности улучшить читаемость, надёжность и сопровождаемость кода.',
+  'Проверь работу с длинным контекстом, документами и ограничениями токенов.',
+  'Сравни альтернативные решения и укажи сильные и слабые стороны каждого.',
+  'Продумай тесты доступности моделей, лимитов, таймаутов и отказов провайдера.',
+  'Отредактируй итог так, чтобы он был ясным, полным и пригодным к применению.'
 ];
 
 
@@ -613,12 +637,12 @@ function updateCodexProgress(data) {
   const status = $('codexProgressStatus');
   if (!status) return;
   const completed = Number(data.completed || 0);
-  const total = Number(data.total || 16);
+  const total = Number(data.total || MODEL_GUIDE.length);
   $('codexProgressCounter').textContent = `${completed} / ${total}`;
   $('codexProgressFill').style.width = `${Math.min(100, Math.round((completed / Math.max(1,total)) * 100))}%`;
   if (data.stage === 'starting') {
     setCodexPipeline('agents');
-    status.textContent = 'Распределяю задачу между 16 специализированными агентами…';
+    status.textContent = 'Распределяю задачу между 24 специализированными агентами…';
   } else if (data.stage === 'agent-start') {
     setCodexPipeline('agents');
     status.textContent = `${data.agentName || 'Агент'} · ${data.agentRole || 'экспертный анализ'} · завершено ${completed}/${total}`;
@@ -747,7 +771,7 @@ async function runCodexWorkspace() {
   const context = $('codexContext').value.trim();
   if (!task && !context) { showToast('Сначала опиши задачу или добавь контекст', 'error'); $('codexTask').focus(); return; }
   if (context.length > 38000) { showToast('Контекст слишком большой. Для одного запуска CODEX максимум 38 000 символов.', 'error'); return; }
-  const accepted = confirm('Запустить NOVA CODEX?\n\n16 специализированных моделей и главный координатор выполнят до 17 запросов. Это расходует квоты APInex. Продолжить?');
+  const accepted = confirm('Запустить NOVA CODEX?\n\n24 специализированные модели и главный координатор выполнят до 25 запросов. Это расходует квоты APInex. Продолжить?');
   if (!accepted) return;
   const accessToken = await getAccessToken();
   if (!accessToken) return;
@@ -757,7 +781,7 @@ async function runCodexWorkspace() {
   $('codexProgressPanel').hidden = false;
   $('codexResultPanel').hidden = true;
   $('codexProgressStatus').textContent = 'Подготовка специализированных агентов…';
-  $('codexProgressCounter').textContent = '0 / 16';
+  $('codexProgressCounter').textContent = '0 / ' + MODEL_GUIDE.length;
   $('codexProgressFill').style.width = '0%';
   renderCodexTeamGrid(true);
   const userContent = (task || 'Проанализируй предоставленный контекст и подготовь решение.') +
@@ -767,12 +791,12 @@ async function runCodexWorkspace() {
     let answer = result.content || 'Команда моделей не вернула итоговый ответ.';
     const successNames = (result.successful || []).map(item => item.name);
     const failed = result.failed || [];
-    $('codexResultMeta').textContent = 'Ответили ' + successNames.length + ' из 16 моделей · финальный синтез: ' + getModelName(result.synthesisModel || model);
+    $('codexResultMeta').textContent = 'Ответили ' + successNames.length + ' из ' + MODEL_GUIDE.length + ' моделей · финальный синтез: ' + getModelName(result.synthesisModel || model);
     if (failed.length) answer += '\n\n---\n**Отчёт команды**\n\nНе ответили (' + failed.length + '): ' + failed.map(item => item.name).join(', ') + '.';
     if (result.synthesisFailed) answer += '\n\n**Примечание:** финальный синтез не прошёл (' + result.synthesisFailed + '); показан один из доступных ответов.';
     renderCodexResult(answer);
     $('codexResultPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    showToast('CODEX завершил задачу · ' + successNames.length + '/16 моделей ответили');
+    showToast('CODEX завершил задачу · ' + successNames.length + '/' + MODEL_GUIDE.length + ' моделей ответили');
   } catch (error) {
     $('codexResultMeta').textContent = 'Не удалось завершить работу команды';
     renderCodexResult('## Ошибка запуска CODEX\n\n' + (error?.message || 'Не удалось получить ответ NOVA AI.') + '\n\nПроверь вход в аккаунт, доступность моделей и квоты APInex.');
