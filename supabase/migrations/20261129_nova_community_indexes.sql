@@ -1,0 +1,1 @@
+create index if not exists nova_community_reactions_user_idx on public.nova_community_reactions(user_id);
