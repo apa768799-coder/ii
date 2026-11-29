@@ -52,6 +52,9 @@
         <nav class="workspace-switcher" aria-label="Разделы NOVA">
           <button id="navChat" class="workspace-tab active" type="button" aria-current="page"><span class="workspace-tab-icon">◉</span> Чат</button>
           <button id="navCodex" class="workspace-tab codex-tab" type="button"><span class="workspace-tab-icon">⌘</span> CODEX <span class="workspace-tab-count">24</span></button>
+          <button id="navDeveloper" class="workspace-tab developer-tab" type="button"><span class="workspace-tab-icon">⌘</span> DEV</button>
+          <button id="navResearch" class="workspace-tab" type="button"><span class="workspace-tab-icon">⌕</span> RESEARCH</button>
+          <button id="navCompare" class="workspace-tab" type="button"><span class="workspace-tab-icon">⇄</span> LAB</button>
         </nav>
       </div>
       <div class="topbar-actions">
@@ -153,6 +156,45 @@
           <article class="codex-result-content" id="codexResultContent"></article>
         </section>
         <div class="codex-page-foot"><span>NOVA CODEX / SPECIALIST AGENT SYSTEM</span><span>Работа моделей зависит от доступности и квот APInex</span></div>
+      </div>
+    </section>
+
+    <section class="developer-workspace" id="developerWorkspace" hidden>
+      <div class="dev-page-scroll">
+        <header class="dev-heading"><div><span class="dev-eyebrow">NOVA / DEVELOPER EDITION</span><h1>Build <em>anything.</em></h1><p>Проект, файлы и терминал — в одном локальном рабочем пространстве.</p></div><button id="devOpenProject" class="dev-primary">＋ Открыть папку проекта</button></header>
+        <div class="dev-project-bar"><span class="dev-live"></span><strong id="devProjectName">Проект не открыт</strong><small id="devProjectPath">Выбери папку на компьютере</small><button id="devRefreshFiles">↻ Обновить</button></div>
+        <div class="dev-grid">
+          <aside class="dev-files-panel"><div class="dev-panel-head"><strong>ПРОВОДНИК</strong><span id="devFileCount">0</span></div><div id="devFileTree" class="dev-file-tree"><div class="dev-empty">Открой папку, чтобы увидеть файлы</div></div></aside>
+          <section class="dev-editor-panel"><div class="dev-panel-head"><strong id="devEditorTitle">РЕДАКТОР</strong><div><button id="devSaveFile" disabled>Сохранить · Ctrl S</button></div></div><div class="dev-editor-meta"><span id="devFileStatus">Файл не выбран</span><span id="devEditorLanguage">TEXT</span></div><textarea id="devEditor" spellcheck="false" disabled placeholder="Выбери файл в проводнике. Редактор открывает текстовые файлы проекта до 2 МБ."></textarea></section>
+        </div>
+        <section class="dev-terminal-panel"><div class="dev-panel-head"><strong>ТЕРМИНАЛ</strong><span class="dev-terminal-note">Команды выполняются только после нажатия Enter</span><button id="devClearTerminal">Очистить</button></div><div id="devTerminalOutput" class="dev-terminal-output"><div class="dev-terminal-line muted">NOVA Terminal · Открой проект и запусти команду</div></div><div class="dev-terminal-input-row"><span>›</span><input id="devTerminalCommand" placeholder="npm install  ·  npm run dev  ·  git status" disabled><button id="devTerminalRun" disabled>Выполнить</button><button id="devTerminalStop" disabled>Стоп</button></div></section>
+        <div class="dev-disclaimer">Терминал запускает команды с правами текущего пользователя Windows. Выполняй только команды, которым доверяешь. NOVA не запускает команды автоматически.</div>
+      </div>
+    </section>
+
+    <section class="research-workspace" id="researchWorkspace" hidden>
+      <div class="tool-page-scroll"><header class="tool-heading"><span class="dev-eyebrow">NOVA / DEEP RESEARCH</span><h1>Research <em>with evidence.</em></h1><p>Глубокое исследование с проверяемыми источниками и ссылками.</p></header>
+        <div class="tool-card"><label for="researchPrompt">ТЕМА ИССЛЕДОВАНИЯ</label><textarea id="researchPrompt" rows="4" placeholder="Например: сравни актуальные движки для создания мультиплеерного хоррора на ПК..."></textarea><div class="tool-actions"><select id="researchEffort"><option value="lite">Быстрое</option><option value="standard" selected>Стандартное</option><option value="deep">Глубокое</option></select><button id="researchRun" class="dev-primary">Начать исследование ↗</button></div></div>
+        <div id="researchResult" class="tool-result" hidden></div>
+      </div>
+    </section>
+
+    <section class="compare-workspace" id="compareWorkspace" hidden>
+      <div class="tool-page-scroll"><header class="tool-heading"><span class="dev-eyebrow">NOVA / MODEL LAB</span><h1>24 models. <em>One benchmark.</em></h1><p>Один тестовый запрос для всех моделей. Результаты показывают фактическое время, доступность и ответы, а не выдуманный рейтинг.</p></header>
+        <div class="tool-card"><label for="comparePrompt">ТЕСТОВОЕ ЗАДАНИЕ</label><textarea id="comparePrompt" rows="4" placeholder="Например: напиши функцию на JavaScript для поиска дубликатов в массиве, объясни сложность и добавь тесты."></textarea><div class="tool-actions"><span id="compareProgress">24 модели · до 24 запросов API</span><button id="compareRun" class="dev-primary">Запустить сравнение ↗</button></div></div>
+        <div id="compareResults" class="compare-results"><div class="dev-empty">Здесь появятся ответы всех 24 моделей.</div></div>
+      </div>
+    </section>
+
+    <section class="tools-workspace" id="toolsWorkspace" hidden>
+      <div class="tool-page-scroll"><header class="tool-heading"><span class="dev-eyebrow">NOVA / PERSONAL SYSTEM</span><h1>Your <em>AI toolkit.</em></h1><p>Память, файлы, голос, изображения и автоматизация.</p></header>
+        <div class="tools-grid">
+          <section class="tool-card"><h2>Долговременная память</h2><p>Локальные заметки, которые NOVA сможет использовать в будущих запросах. Данные остаются в профиле приложения.</p><textarea id="memoryInput" rows="3" placeholder="Например: работаю над игрой на Godot 4, проект называется..."></textarea><div class="tool-actions"><button id="memorySave" class="dev-primary">Сохранить заметку</button><button id="memoryClear">Очистить память</button></div><div id="memoryList" class="memory-list"></div></section>
+          <section class="tool-card"><h2>Анализ файлов</h2><p>PDF, DOCX, TXT, Markdown, код и изображения. Файл передаётся выбранной модели как вложение.</p><label class="file-drop">＋ Выбрать файлы<input id="analysisFiles" type="file" multiple accept=".pdf,.docx,.txt,.md,.json,.csv,.js,.ts,.py,.html,.css,.xml,.sql,.gd,.log,image/png,image/jpeg,image/webp" hidden></label><div id="analysisFileList" class="memory-list"></div><textarea id="analysisQuestion" rows="2" placeholder="Что нужно найти или объяснить в файлах?"></textarea><button id="analysisRun" class="dev-primary">Анализировать файлы ↗</button></section>
+          <section class="tool-card"><h2>Голосовой помощник</h2><p>Распознавание речи и озвучивание ответов средствами браузера / Windows.</p><div class="tool-actions"><button id="voiceAssistantStart" class="dev-primary">🎙 Начать диктовку</button><button id="voiceAssistantSpeak">Озвучить последний ответ</button><button id="voiceAssistantStop">Остановить речь</button></div><div id="voiceAssistantStatus" class="tool-status">Готов к работе</div></section>
+          <section class="tool-card"><h2>Генерация изображений</h2><p>Укажи ID image-модели из каталога APInex. Доступность проверяется реальным запросом.</p><label for="imageModelId">ID МОДЕЛИ</label><input id="imageModelId" placeholder="Например, точный image model ID из APInex"><label for="imagePrompt">ОПИСАНИЕ ИЗОБРАЖЕНИЯ</label><textarea id="imagePrompt" rows="3" placeholder="Опиши сцену, стиль, композицию и детали..."></textarea><div class="tool-actions"><select id="imageSize"><option>1024x1024</option><option>1536x1024</option><option>1024x1536</option></select><button id="imageGenerate" class="dev-primary">Создать изображение ↗</button></div><div id="imageResult" class="image-result"></div></section>
+          <section class="tool-card"><h2>Автоматизация задач</h2><p>Локальные сценарии, которые можно запускать вручную. Не выполняются в фоне и не обходят подтверждения.</p><label for="automationName">НАЗВАНИЕ СЦЕНАРИЯ</label><input id="automationName" placeholder="Например: проверить проект перед сборкой"><label for="automationCommand">КОМАНДА</label><input id="automationCommand" placeholder="npm run check"><div class="tool-actions"><button id="automationSave" class="dev-primary">Сохранить сценарий</button><button id="automationRun">Запустить выбранный</button></div><div id="automationList" class="memory-list"></div></section>
+        </div>
       </div>
     </section>
 
