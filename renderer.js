@@ -6,6 +6,7 @@ const supabaseClient = window.supabase?.createClient
     })
   : null;
 let authSession = null;
+let novaQuota = null;
 
 // Browser fallback for GitHub Pages; Electron keeps using its native file/clipboard bridge.
 if (!window.nova) {
@@ -306,6 +307,43 @@ function createNewChat() {
 }
 function updateModelLabel() { model = $('modelSelect').value; localStorage.setItem(MODEL_KEY, model); }
 
+function formatQuotaNumber(value) {
+  return Math.max(0, Number(value) || 0).toLocaleString('ru-RU');
+}
+function updateQuotaDisplay(balance) {
+  novaQuota = balance && typeof balance === 'object' ? balance : null;
+  const card = $('novaQuotaCard');
+  if (!card) return;
+  if (!authSession?.user || !novaQuota) {
+    card.hidden = true;
+    return;
+  }
+  const limit = Math.max(1, Number(novaQuota.limit_tokens) || 100000);
+  const used = Math.max(0, Number(novaQuota.used_tokens) || 0);
+  const reserved = Math.max(0, Number(novaQuota.reserved_tokens) || 0);
+  const remaining = Math.max(0, Number(novaQuota.remaining_tokens ?? (limit - used - reserved)));
+  const percent = Math.min(100, Math.round(((used + reserved) / limit) * 100));
+  card.hidden = false;
+  $('novaQuotaRemaining').textContent = formatQuotaNumber(remaining);
+  $('novaQuotaFill').style.width = percent + '%';
+  $('novaQuotaCaption').textContent = formatQuotaNumber(used) + ' использовано';
+  $('novaQuotaUsed').textContent = formatQuotaNumber(limit) + ' / мес.';
+  card.title = 'Остаток: ' + formatQuotaNumber(remaining) + ' токенов. Зарезервировано: ' + formatQuotaNumber(reserved) + '.';
+}
+async function refreshQuota() {
+  if (!supabaseClient || !authSession?.user) {
+    updateQuotaDisplay(null);
+    return;
+  }
+  try {
+    const { data, error } = await supabaseClient.rpc('nova_get_my_balance');
+    if (error) throw error;
+    updateQuotaDisplay(data);
+  } catch (error) {
+    console.warn('NOVA token balance is not available yet:', error?.message || error);
+    updateQuotaDisplay(null);
+  }
+}
 function setApiStatus(isSignedIn) {
   const dot = $('apiStatus').querySelector('.status-dot');
   dot.classList.toggle('ready', Boolean(isSignedIn));
@@ -352,7 +390,9 @@ function updateAuthUI(session) {
   setApiStatus(signedIn);
   if (signedIn) {
     closeSettings();
+    refreshQuota();
   } else {
+    updateQuotaDisplay(null);
     openSettings();
   }
 }
@@ -387,16 +427,20 @@ async function invokeNovaModel(modelId, messages) {
     try {
       if (error.context && typeof error.context.clone === 'function') {
         const responseBody = await error.context.clone().json();
+        if (responseBody?.quota) updateQuotaDisplay(responseBody.quota);
         if (responseBody?.error) detail = responseBody.error;
       }
     } catch { /* Use the SDK error text. */ }
     if (error.status === 401) detail = 'Сессия истекла. Войди в аккаунт ещё раз.';
+    if (error.status === 429) refreshQuota();
     throw new Error(detail);
   }
+  if (data?.nova_quota) updateQuotaDisplay(data.nova_quota);
+  else refreshQuota();
   const content = data?.choices?.[0]?.message?.content;
   if (typeof content === 'string' && content.trim()) return content.trim();
   if (Array.isArray(content)) {
-    const joined = content.map(part => typeof part === 'string' ? part : part?.text || '').join('\n').trim();
+    const joined = content.map(part => typeof part === 'string' ? part : part?.text || '').join('\\n').trim();
     if (joined) return joined;
   }
   throw new Error('Модель вернула пустой ответ.');
