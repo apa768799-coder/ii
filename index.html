@@ -52,6 +52,7 @@
         <div class="topbar-title"><span class="tiny-label" id="workspaceEyebrow">ЛИЧНАЯ МАСТЕРСКАЯ</span><div class="title-line"><strong id="chatTitle">Новый диалог</strong><button id="renameChat" class="rename-button" title="Переименовать диалог" aria-label="Переименовать диалог">✎</button></div></div>
         <nav class="workspace-switcher" aria-label="Разделы NOVA">
           <button id="navChat" class="workspace-tab active" type="button" aria-current="page"><span class="workspace-tab-icon">◉</span> Чат</button>
+          <button id="navAdmin" class="workspace-tab admin-tab" type="button" hidden>▦ ADMIN</button>
           <button id="navCodex" class="workspace-tab codex-tab" type="button"><span class="workspace-tab-icon">⌘</span> CODEX <span class="workspace-tab-count">24</span></button>
           <button id="navDeveloper" class="workspace-tab developer-tab" type="button"><span class="workspace-tab-icon">⌘</span> DEV</button>
           <button id="navResearch" class="workspace-tab" type="button"><span class="workspace-tab-icon">⌕</span> RESEARCH</button>
@@ -203,7 +204,49 @@
     </section>
 
 <section id="agentsWorkspace" class="agents-workspace" hidden><div class="extension-page"><header class="extension-heading"><span class="dev-eyebrow">NOVA / AGENT STUDIO</span><h1>Your <em>AI team.</em></h1><p>24 специализированных агентов уже доступны в CODEX. Здесь создавай персональных помощников с собственными инструкциями и моделью.</p><button id="agentCreateOpen" class="dev-primary">＋ Создать агента</button></header><h2>Готовые агенты</h2><div id="agentPresetGrid" class="agent-grid"></div><h2>Мои агенты</h2><div id="customAgentGrid" class="agent-grid"></div></div></section>
-<section id="pluginsWorkspace" class="plugins-workspace" hidden><div class="extension-page"><header class="extension-heading"><span class="dev-eyebrow">NOVA / PLUGIN MARKETPLACE</span><h1>Extend your <em>workspace.</em></h1><p>Включай встроенные инструменты NOVA. Внешние интеграции показаны отдельно и не считаются подключёнными без серверной настройки.</p><span id="pluginEnabledCount" class="extension-chip">0 активных</span></header><div class="plugin-filter-row"><button class="plugin-filter active" data-plugin-filter="all">Все</button><button class="plugin-filter" data-plugin-filter="builtin">Встроенные</button><button class="plugin-filter" data-plugin-filter="external">Внешние</button></div><div id="pluginGrid" class="plugin-grid"></div><p class="plugin-security-note">Для GitHub, Google Drive, Telegram, Calendar и Web Search потребуются отдельная авторизация и безопасная серверная интеграция. Не вставляй секретные ключи сюда.</p></div></section><section class="conversation" id="conversation">
+<section id="pluginsWorkspace" class="plugins-workspace" hidden><div class="extension-page"><header class="extension-heading"><span class="dev-eyebrow">NOVA / PLUGIN MARKETPLACE</span><h1>Extend your <em>workspace.</em></h1><p>Включай встроенные инструменты NOVA. Внешние интеграции показаны отдельно и не считаются подключёнными без серверной настройки.</p><span id="pluginEnabledCount" class="extension-chip">0 активных</span></header><div class="plugin-filter-row"><button class="plugin-filter active" data-plugin-filter="all">Все</button><button class="plugin-filter" data-plugin-filter="builtin">Встроенные</button><button class="plugin-filter" data-plugin-filter="external">Внешние</button></div><div id="pluginGrid" class="plugin-grid"></div><p class="plugin-security-note">Для GitHub, Google Drive, Telegram, Calendar и Web Search потребуются отдельная авторизация и безопасная серверная интеграция. Не вставляй секретные ключи сюда.</p></div></section><section id="adminWorkspace" class="admin-workspace" hidden>
+      <div class="extension-page admin-page">
+        <header class="admin-heading">
+          <div><span class="dev-eyebrow">NOVA / CONTROL CENTER</span><h1>Control <em>everything.</em></h1><p>Закрытая панель управления проектом: пользователи, квоты, промокоды, модели и события backend.</p></div>
+          <div class="admin-heading-actions"><span class="admin-secure-label">▣ SERVER-VERIFIED ADMIN</span><button id="adminRefresh" class="dev-primary" type="button">↻ Обновить данные</button></div>
+        </header>
+        <div id="adminStatus" class="admin-status" role="status">Проверяю права доступа…</div>
+        <div id="adminStats" class="admin-stat-grid">
+          <article class="admin-stat-card"><span>ПОЛЬЗОВАТЕЛИ</span><strong id="adminUsersTotal">—</strong><small id="adminUsersActive">Активны за 30 дней: —</small></article>
+          <article class="admin-stat-card"><span>ИСПОЛЬЗОВАНО ТОКЕНОВ</span><strong id="adminTokensTotal">—</strong><small id="adminUsageAccounts">Аккаунтов с балансом: —</small></article>
+          <article class="admin-stat-card"><span>ЗАПРОСЫ · 24 ЧАСА</span><strong id="adminRequests24h">—</strong><small id="adminSuccess24h">Успешно: —</small></article>
+          <article class="admin-stat-card"><span>ОШИБКИ · 24 ЧАСА</span><strong id="adminErrors24h">—</strong><small id="adminLatency24h">Среднее время: —</small></article>
+        </div>
+        <div class="admin-content-grid">
+          <section class="admin-panel admin-users-panel">
+            <header><div><span class="admin-panel-kicker">01 / АККАУНТЫ</span><h2>Пользователи</h2></div><input id="adminUserSearch" type="search" placeholder="Поиск по email"></header>
+            <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>EMAIL</th><th>РЕГИСТРАЦИЯ</th><th>ИСПОЛЬЗОВАНО</th><th>СТАТУС</th></tr></thead><tbody id="adminUsersBody"><tr><td colspan="4">Загрузка…</td></tr></tbody></table></div>
+            <small class="admin-footnote">Показаны до 500 аккаунтов. Действия блокировки пока не включены.</small>
+          </section>
+          <section class="admin-panel admin-models-panel">
+            <header><div><span class="admin-panel-kicker">02 / AI ROUTING</span><h2>Доступность моделей</h2></div><span class="admin-count" id="adminModelCount">24 модели</span></header>
+            <div id="adminModelsList" class="admin-model-list"><div class="admin-empty">Ожидаю данные…</div></div>
+            <small class="admin-footnote">Статус основан на реальных запросах за последние 24 часа. «Нет проверок» не означает сбой.</small>
+          </section>
+          <section class="admin-panel admin-promos-panel">
+            <header><div><span class="admin-panel-kicker">03 / REWARDS</span><h2>Промокоды</h2></div><span class="admin-count" id="adminPromoCount">—</span></header>
+            <form id="adminPromoForm" class="admin-promo-form">
+              <label>КОД<input id="adminPromoCode" maxlength="32" placeholder="NOVA-START" required></label>
+              <div class="admin-promo-fields"><label>БОНУС ТОКЕНОВ<input id="adminPromoBonus" type="number" min="1" max="1000000000" value="10000" required></label><label>ЛИМИТ АКТИВАЦИЙ<input id="adminPromoMax" type="number" min="1" max="1000000" value="100" required></label></div>
+              <button class="dev-primary" id="adminPromoCreate" type="submit">＋ Создать промокод</button>
+              <div id="adminPromoStatus" class="admin-inline-status" role="status"></div>
+            </form>
+            <div id="adminPromosList" class="admin-promo-list"><div class="admin-empty">Промокодов пока нет</div></div>
+          </section>
+          <section class="admin-panel admin-errors-panel">
+            <header><div><span class="admin-panel-kicker">04 / OBSERVABILITY</span><h2>Ошибки и события</h2></div><span class="admin-count" id="adminEventCount">24 часа</span></header>
+            <div id="adminErrorsList" class="admin-errors-list"><div class="admin-empty">Пока нет событий</div></div>
+          </section>
+        </div>
+        <div class="admin-page-foot"><span>NOVA CONTROL CENTER</span><span>Изменения критичных данных выполняются только сервером после проверки роли администратора.</span></div>
+      </div>
+    </section>
+    <section class="conversation" id="conversation">
       <div id="welcome" class="welcome-screen">
         <div class="hero-overline"><span class="overline-dot"></span> ТВОЯ ИИ-МАСТЕРСКАЯ <span class="overline-rule"></span><span class="overline-note">24 МОДЕЛИ · ОДНО ПРОСТРАНСТВО</span></div>
         <div class="hero-layout">
