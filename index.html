@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f6f9f7">
   <title>NOVA AI 2.0 — Developer Edition</title>
-  <link rel="stylesheet" href="styles.css?v=20261201-roles">
+  <link rel="stylesheet" href="styles.css?v=20261201-rolefix">
 </head>
 <body>
 <div class="app-shell" id="appShell">
@@ -218,18 +218,19 @@
           <article class="admin-stat-card"><span>ЗАПРОСЫ · 24 ЧАСА</span><strong id="adminRequests24h">—</strong><small id="adminSuccess24h">Успешно: —</small></article>
           <article class="admin-stat-card"><span>ОШИБКИ · 24 ЧАСА</span><strong id="adminErrors24h">—</strong><small id="adminLatency24h">Среднее время: —</small></article>
         </div>
+          <section class="admin-panel admin-roles-panel" id="adminRolesPanel" hidden>
+            <header><div><span class="admin-panel-kicker">УПРАВЛЕНИЕ ДОСТУПОМ</span><h2>Выдача ролей администратора</h2></div><span class="admin-count">Только главный администратор</span></header>
+            <div class="admin-role-controls"><label>ПОЛЬЗОВАТЕЛЬ<select id="adminRoleUser"><option value="">Выбери зарегистрированный аккаунт</option></select></label><div class="admin-role-actions"><button id="adminGrantJunior" class="dev-primary" type="button">Выдать младшего админа</button><button id="adminRevokeJunior" type="button">Снять роль</button></div><div id="adminRoleStatus" class="admin-inline-status" role="status"></div></div>
+            <div id="adminRolesList" class="admin-roles-list"><div class="admin-empty">Назначенные администраторы появятся здесь.</div></div>
+            <small class="admin-footnote">Младший администратор видит список регистраций, вопросы пользователей и ответы NOVA. Он не может управлять ролями, промокодами, моделями или настройками.</small>
+          </section>
         <div class="admin-content-grid">
           <section class="admin-panel admin-users-panel" id="adminUsersPanel">
             <header><div><span class="admin-panel-kicker">01 / АККАУНТЫ</span><h2>Пользователи</h2></div><input id="adminUserSearch" type="search" placeholder="Поиск по email"></header>
             <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>EMAIL</th><th>РЕГИСТРАЦИЯ</th><th>ИСПОЛЬЗОВАНО</th><th>СТАТУС</th></tr></thead><tbody id="adminUsersBody"><tr><td colspan="4">Загрузка…</td></tr></tbody></table></div>
             <small class="admin-footnote">Показаны до 500 аккаунтов. Действия блокировки пока не включены.</small>
           </section>
-          <section class="admin-panel admin-roles-panel" id="adminRolesPanel" hidden>
-            <header><div><span class="admin-panel-kicker">01 / ACCESS CONTROL</span><h2>Управление ролями</h2></div><span class="admin-count">Только главный администратор</span></header>
-            <div class="admin-role-controls"><label>ПОЛЬЗОВАТЕЛЬ<select id="adminRoleUser"><option value="">Выбери зарегистрированный аккаунт</option></select></label><div class="admin-role-actions"><button id="adminGrantJunior" class="dev-primary" type="button">Выдать младшего админа</button><button id="adminRevokeJunior" type="button">Снять роль</button></div><div id="adminRoleStatus" class="admin-inline-status" role="status"></div></div>
-            <div id="adminRolesList" class="admin-roles-list"><div class="admin-empty">Назначенные администраторы появятся здесь.</div></div>
-            <small class="admin-footnote">Младший администратор видит список регистраций, вопросы пользователей и ответы NOVA. Он не может управлять ролями, промокодами, моделями или настройками.</small>
-          </section>
+
           <section class="admin-panel admin-models-panel" id="adminModelsPanel">
             <header><div><span class="admin-panel-kicker">02 / AI ROUTING</span><h2>Доступность моделей</h2></div><div class="admin-heading-actions"><span class="admin-count" id="adminModelCount">24 модели</span><button id="adminTestModels" class="dev-primary" type="button">Проверить модели</button></div></header>
             <div id="adminModelsList" class="admin-model-list"><div class="admin-empty">Ожидаю данные…</div></div>
@@ -455,6 +456,6 @@ window.NOVA_SUPABASE_CONFIG = {
 <script src="firebase-client.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.9.0/mammoth.browser.min.js"></script>
-<script src="renderer.js?v=20261201-roles"></script>
+<script src="renderer.js?v=20261201-rolefix"></script>
 </body>
 </html>
