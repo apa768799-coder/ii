@@ -167,7 +167,7 @@ ipcMain.handle('file:save-binary', async (_, { name, base64, mime }) => {
   return true;
 });
 
-// The renderer never receives or stores the APInex provider secret.
+// The renderer never receives or stores the server-side model provider secret.
 ipcMain.handle('clipboard:write', (_, value) => {
   clipboard.writeText(String(value ?? ''));
   return true;
@@ -175,7 +175,7 @@ ipcMain.handle('clipboard:write', (_, value) => {
 
 ipcMain.handle('external:open', async (_, url) => {
   const parsed = new URL(String(url));
-  if (parsed.protocol !== 'https:' || !['apinex.bond', 'supabase.com'].includes(parsed.hostname)) {
+  if (parsed.protocol !== 'https:' || !['supabase.com'].includes(parsed.hostname)) {
     throw new Error('Недопустимый внешний адрес.');
   }
   await shell.openExternal(parsed.toString());
