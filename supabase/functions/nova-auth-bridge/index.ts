@@ -114,8 +114,10 @@ Deno.serve(async (req: Request) => {
         firebase_provider: firebaseUser.provider,
         firebase_email_verified: firebaseUser.emailVerified,
       };
-      const update = { user_metadata: metadata };
-      if (firebaseUser.emailVerified) update.email_confirm = true;
+      const update = {
+        user_metadata: metadata,
+        ...(firebaseUser.emailVerified ? { email_confirm: true } : {}),
+      };
       const { error } = await admin.auth.admin.updateUserById(matchingUser.id, update);
       if (error) throw error;
     } else {
