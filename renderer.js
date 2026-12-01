@@ -9,6 +9,7 @@ let authSession = null;
 let novaAdminCheckedUser = null;
 let novaAdminDashboard = null;
 let novaAdminRequestBusy = false;
+let novaAdminRole = null;
 let authRecoveryMode = false;
 let novaQuota = null;
 
@@ -1018,6 +1019,7 @@ async function checkAdminAccess(userId) {
     const result = await novaAdminRequest('overview');
     if (authSession?.user?.id !== userId) return;
     window.NOVA_ADMIN_ACCESS = true;
+    novaAdminRole = result.dashboard?.role || null;
     $('navAdmin').hidden = false;
     $('sidebarAdminLink').hidden = false;
     novaAdminDashboard = result.dashboard || null;
@@ -1033,6 +1035,13 @@ async function checkAdminAccess(userId) {
 function renderAdminDashboard(data) {
   if (!data) return;
   const stats = data.stats || {};
+  const isJunior = data.role === 'junior';
+  novaAdminRole = data.role || novaAdminRole;
+  $('adminStats').hidden = isJunior;
+  $('adminRolesPanel').hidden = isJunior;
+  $('adminModelsPanel').hidden = isJunior;
+  $('adminPromosPanel').hidden = isJunior;
+  $('adminErrorsPanel').hidden = isJunior;
   $('adminUsersTotal').textContent = formatAdminNumber(stats.users_total);
   $('adminUsersActive').textContent = 'Активны за 30 дней: ' + formatAdminNumber(stats.users_active_30d);
   $('adminTokensTotal').textContent = formatAdminNumber(stats.used_tokens_total);
@@ -1046,6 +1055,7 @@ function renderAdminDashboard(data) {
   $('adminEventCount').textContent = formatAdminNumber(stats.requests_24h) + ' событий';
   renderAdminUsers(data.users || []);
   renderAdminPrompts(data.prompts || []);
+  if (!isJunior) renderAdminRoles(data.users || [], data.admins || []);
   renderAdminModels(data.models || []);
   renderAdminPromos(data.promos || []);
   renderAdminErrors(data.errors || []);
@@ -1065,11 +1075,40 @@ function renderAdminUsers(users) {
     const row = document.createElement('tr');
     const email = document.createElement('td'); email.textContent = user.email || '—';
     const created = document.createElement('td'); created.textContent = formatAdminDate(user.created_at);
-    const used = document.createElement('td'); used.textContent = formatAdminNumber(user.used_tokens);
+    const used = document.createElement('td'); used.textContent = novaAdminRole === 'junior' ? '—' : formatAdminNumber(user.used_tokens);
     const state = document.createElement('td'); state.textContent = user.is_banned ? 'Отключён' : 'Активен';
     row.append(email, created, used, state); body.append(row);
   });
 }
+function renderAdminRoles(users, admins) {
+  const select = $('adminRoleUser');
+  const previous = select.value;
+  select.replaceChildren();
+  const placeholder = document.createElement('option'); placeholder.value = ''; placeholder.textContent = 'Выбери зарегистрированный аккаунт'; select.append(placeholder);
+  users.forEach(user => { const option = document.createElement('option'); option.value = user.id; option.textContent = user.email || user.id; select.append(option); });
+  if (users.some(user => user.id === previous)) select.value = previous;
+  const host = $('adminRolesList'); host.replaceChildren();
+  const juniors = admins.filter(item => item.role === 'junior');
+  if (!juniors.length) { const empty = document.createElement('div'); empty.className = 'admin-empty'; empty.textContent = 'Младшие администраторы ещё не назначены.'; host.append(empty); return; }
+  juniors.forEach(item => { const row = document.createElement('div'); row.className = 'admin-role-row'; const label = document.createElement('strong'); label.textContent = item.email; const badge = document.createElement('span'); badge.className = 'admin-state good'; badge.textContent = 'МЛАДШИЙ АДМИН'; row.append(label, badge); host.append(row); });
+}
+async function changeJuniorRole(role) {
+  if (novaAdminRole !== 'owner') return;
+  const userId = $('adminRoleUser').value;
+  if (!userId) { $('adminRoleStatus').textContent = 'Сначала выбери пользователя.'; return; }
+  const button = role === 'junior' ? $('adminGrantJunior') : $('adminRevokeJunior');
+  button.disabled = true; $('adminRoleStatus').textContent = 'Сохраняю роль…';
+  try {
+    await novaAdminRequest('set_role', { user_id: userId, role });
+    $('adminRoleStatus').textContent = role === 'junior' ? 'Роль младшего администратора выдана.' : 'Роль младшего администратора снята.';
+    await refreshAdminDashboard();
+    showToast(role === 'junior' ? 'Младший администратор назначен' : 'Роль снята');
+  } catch (error) { $('adminRoleStatus').textContent = error.message || 'Не удалось изменить роль.'; }
+  finally { button.disabled = false; }
+}
+$('adminGrantJunior').addEventListener('click', () => changeJuniorRole('junior'));
+$('adminRevokeJunior').addEventListener('click', () => changeJuniorRole('none'));
+
 function renderAdminPrompts(prompts) {
   const host = $('adminPromptsList');
   if (!host) return;
