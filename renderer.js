@@ -1076,12 +1076,23 @@ function renderAdminModels(models) {
     const info = document.createElement('div'); info.className = 'admin-model-info';
     const name = document.createElement('strong'); name.textContent = getModelName(item.id);
     const meta = document.createElement('small');
-    meta.textContent = item.checked
-      ? formatAdminNumber(item.requests_24h) + ' запросов · ' + formatAdminNumber(item.errors_24h) + ' ошибок · ' + (item.avg_ms_24h ? formatAdminNumber(item.avg_ms_24h) + ' мс' : 'время —')
-      : 'Модель включена в список, проверок за 24 часа пока нет';
+    if (item.last_checked_at) {
+      meta.textContent = item.status === 'responding'
+        ? 'Тест OK · HTTP ' + (item.status_code || 200) + ' · ' + formatAdminNumber(item.avg_ms_24h) + ' мс'
+        : 'Тест не пройден · HTTP ' + (item.status_code || '—') + ' · ' + (item.error_code || 'ошибка провайдера');
+    } else {
+      meta.textContent = item.checked
+        ? formatAdminNumber(item.requests_24h) + ' запросов · ' + formatAdminNumber(item.errors_24h) + ' ошибок · ' + (item.avg_ms_24h ? formatAdminNumber(item.avg_ms_24h) + ' мс' : 'время —')
+        : 'Пока нет реальных проверок';
+    }
     info.append(name, meta);
-    const state = document.createElement('span'); state.className = 'admin-state ' + (item.status === 'responding' ? 'good' : item.status === 'errors' ? 'bad' : 'unknown');
-    state.textContent = item.status === 'responding' ? 'ОТВЕЧАЕТ' : item.status === 'errors' ? 'ОШИБКИ' : 'НЕТ ПРОВЕРОК';
+    const state = document.createElement('span');
+    state.className = 'admin-state ' + (item.status === 'responding' ? 'good' : ['errors','unavailable'].includes(item.status) ? 'bad' : 'unknown');
+    state.textContent = item.status === 'responding' ? 'ОТВЕЧАЕТ'
+      : item.status === 'unavailable' ? 'НЕ ДОСТУПНА'
+      : item.status === 'errors' ? 'ОШИБКИ'
+      : item.status === 'check_failed' ? 'СБОЙ ТЕСТА'
+      : 'НЕТ ПРОВЕРОК';
     row.append(info, state); host.append(row);
   });
 }
@@ -1126,6 +1137,37 @@ async function refreshAdminDashboard() {
   } finally {novaAdminRequestBusy=false;$('adminRefresh').disabled=false}
 }
 $('adminRefresh').addEventListener('click',refreshAdminDashboard);
+async function testAdminModels() {
+  if (!window.NOVA_ADMIN_ACCESS || novaAdminRequestBusy) return;
+  const button = $('adminTestModels');
+  novaAdminRequestBusy = true;
+  button.disabled = true;
+  $('adminRefresh').disabled = true;
+  $('adminStatus').textContent = 'Проверяю 24 модели короткими запросами. Это может занять до минуты…';
+  try {
+    const result = await novaAdminRequest('test_models');
+    const test = result.test || {};
+    const overview = await novaAdminRequest('overview');
+    novaAdminDashboard = overview.dashboard || null;
+    renderAdminDashboard(novaAdminDashboard);
+    if (test.global_failure) {
+      $('adminStatus').textContent = 'Проверка завершилась общей ошибкой провайдера: ' + test.failed + ' из ' + test.tested + ' запросов не прошли. Ни одна модель не помечена на удаление.';
+      showToast('Проверка не позволила определить доступность моделей', 'error');
+    } else {
+      const candidates = Array.isArray(test.removal_candidates) ? test.removal_candidates.length : 0;
+      $('adminStatus').textContent = 'Проверка завершена: ' + test.working + ' из ' + test.tested + ' моделей отвечают. Кандидаты на отключение: ' + candidates + '.';
+      showToast('Проверка моделей завершена: ' + test.working + '/' + test.tested + ' отвечают', candidates ? 'error' : 'success');
+    }
+  } catch (error) {
+    $('adminStatus').textContent = error?.message || 'Не удалось проверить модели.';
+    showToast('Ошибка проверки моделей', 'error');
+  } finally {
+    novaAdminRequestBusy = false;
+    button.disabled = false;
+    $('adminRefresh').disabled = false;
+  }
+}
+$('adminTestModels').addEventListener('click', testAdminModels);
 $('adminUserSearch').addEventListener('input',()=>renderAdminUsers(novaAdminDashboard?.users||[]));
 $('adminPromoForm').addEventListener('submit',async event=>{
   event.preventDefault();
