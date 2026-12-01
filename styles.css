@@ -1090,3 +1090,11 @@ html[data-theme="dark"] .admin-state.unknown{background:#2a302c;color:#b1bbb4}
 @media(max-width:650px){.admin-heading{flex-direction:column}.admin-heading-actions{width:100%;justify-content:space-between}.admin-stat-grid{gap:7px}.admin-stat-card{padding:11px}.admin-panel{padding:11px}.admin-panel>header{align-items:flex-start}.admin-page-foot{flex-direction:column}.admin-promo-fields{grid-template-columns:1fr}.admin-model-list,.admin-promo-list,.admin-errors-list{max-height:320px}}
 
 #navAdmin[hidden]{display:none!important}
+
+
+/* NOVA Control Center: make the server-approved admin entry visible in the sidebar. */
+#sidebarAdminLink[hidden]{display:none!important}
+.sidebar-admin-link{color:#9edbb8;border:1px solid #315143;background:#172923;margin:4px 0 7px}
+.sidebar-admin-link:hover,.sidebar-admin-link.active{background:#203b30;color:#d9ffe8;border-color:#527e63}
+html[data-theme="light"] .sidebar-admin-link{color:#26764c;background:#f0f8f2;border-color:#d6e9dc}
+html[data-theme="light"] .sidebar-admin-link:hover,html[data-theme="light"] .sidebar-admin-link.active{background:#e5f4e9;color:#155d39;border-color:#a9d2b7}
