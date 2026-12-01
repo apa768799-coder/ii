@@ -1,0 +1,172 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "https://apa768799-coder.github.io",
+  "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+};
+const MODELS = [
+  "free/glm-5.3-flashx","free/hy4-flash","free/gemini-4-hydrogen","free/mimo-v2.6-pro",
+  "free/qwen-3.8-max","free/kimi-k3","free/deepseek-v4.1-flash","free/gemini-3.8-flash",
+  "free/glm-5.3-flash","free/deepseek-v4-pro-0813","free/muse-spark-1.3","free/hy4",
+  "free/minimax-m3.1-flash","free/gpt-6-luna","free/glm-5.3","free/mimo-v2.6-flash",
+  "free/minimax-m3","free/claude-sonnet-4.6","free/claude-opus-4.6","free/gemini-3.1-pro",
+  "free/kimi-k2.8","free/drex-v2.0","free/jev-1.13","free/deepseek-v4-flash-0731",
+];
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+}
+function safeNumber(value: unknown) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : 0;
+}
+async function loadUsers(admin: ReturnType<typeof createClient>) {
+  const users: any[] = [];
+  for (let page = 1; page <= 20; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) throw error;
+    const batch = data?.users || [];
+    users.push(...batch);
+    if (batch.length < 1000) break;
+  }
+  return users;
+}
+async function dashboard(admin: ReturnType<typeof createClient>) {
+  const now = Date.now();
+  const dayAgo = new Date(now - 24 * 60 * 60 * 1000).toISOString();
+  const monthAgo = new Date(now - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const [users, usageRes, promosRes, redemptionsRes, eventsRes] = await Promise.all([
+    loadUsers(admin),
+    admin.from("nova_token_usage").select("user_id,period_start,used_tokens,reserved_tokens,promo_tokens,reserved_promo_tokens,updated_at").order("updated_at", { ascending: false }).limit(2000),
+    admin.from("nova_promo_codes").select("code,bonus_tokens,max_redemptions,redeemed_count,is_active,created_at").order("created_at", { ascending: false }).limit(200),
+    admin.from("nova_promo_redemptions").select("id,user_id,code,bonus_tokens,redeemed_at").order("redeemed_at", { ascending: false }).limit(30),
+    admin.from("nova_admin_events").select("feature,model,success,status_code,duration_ms,error_code,created_at").gte("created_at", dayAgo).order("created_at", { ascending: false }).limit(1000),
+  ]);
+  for (const result of [usageRes, promosRes, redemptionsRes, eventsRes]) {
+    if (result.error) throw result.error;
+  }
+  const usage = usageRes.data || [];
+  const usageByUser = new Map(usage.map((row: any) => [row.user_id, row]));
+  const userRows = users
+    .map((user: any) => {
+      const row: any = usageByUser.get(user.id) || {};
+      const lastSignIn = user.last_sign_in_at || null;
+      return {
+        id: user.id,
+        email: user.email || "—",
+        created_at: user.created_at || null,
+        last_sign_in_at: lastSignIn,
+        is_banned: Boolean(user.banned_until && new Date(user.banned_until).getTime() > now),
+        used_tokens: safeNumber(row.used_tokens),
+        reserved_tokens: safeNumber(row.reserved_tokens),
+        promo_tokens: safeNumber(row.promo_tokens),
+        reserved_promo_tokens: safeNumber(row.reserved_promo_tokens),
+        period_start: row.period_start || null,
+      };
+    })
+    .sort((a: any, b: any) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+  const totalUsed = usage.reduce((sum: number, row: any) => sum + safeNumber(row.used_tokens), 0);
+  const recentEvents = eventsRes.data || [];
+  const failedEvents = recentEvents.filter((event: any) => !event.success);
+  const successfulEvents = recentEvents.filter((event: any) => event.success);
+  const durations = recentEvents.map((event: any) => safeNumber(event.duration_ms)).filter((value: number) => value > 0);
+  const modelStats = new Map<string, { requests: number; errors: number; avg_ms: number }>();
+  for (const event of recentEvents) {
+    if (!event.model) continue;
+    const row = modelStats.get(event.model) || { requests: 0, errors: 0, avg_ms: 0 };
+    row.requests++;
+    if (!event.success) row.errors++;
+    row.avg_ms += safeNumber(event.duration_ms);
+    modelStats.set(event.model, row);
+  }
+  const modelRows = MODELS.map((id) => {
+    const row = modelStats.get(id);
+    return {
+      id,
+      configured: true,
+      checked: Boolean(row),
+      requests_24h: row?.requests || 0,
+      errors_24h: row?.errors || 0,
+      avg_ms_24h: row?.requests ? Math.round((row.avg_ms || 0) / row.requests) : null,
+      status: !row ? "not_tested" : row.errors === row.requests ? "errors" : "responding",
+    };
+  });
+  const activeUsers = userRows.filter((user: any) => user.last_sign_in_at && new Date(user.last_sign_in_at).getTime() >= now - 30 * 24 * 60 * 60 * 1000).length;
+  return {
+    generated_at: new Date(now).toISOString(),
+    stats: {
+      users_total: userRows.length,
+      users_active_30d: activeUsers,
+      used_tokens_total: totalUsed,
+      users_with_usage: usage.length,
+      requests_24h: recentEvents.length,
+      errors_24h: failedEvents.length,
+      successful_24h: successfulEvents.length,
+      avg_response_ms_24h: durations.length ? Math.round(durations.reduce((a: number, b: number) => a + b, 0) / durations.length) : null,
+      promos_total: (promosRes.data || []).length,
+    },
+    users: userRows.slice(0, 500),
+    promos: promosRes.data || [],
+    redemptions: redemptionsRes.data || [],
+    models: modelRows,
+    errors: failedEvents.slice(0, 40),
+  };
+}
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    const origin = req.headers.get("Origin") || "";
+    if (origin && origin !== "https://apa768799-coder.github.io") return new Response("Forbidden", { status: 403, headers: corsHeaders });
+    return new Response("ok", { headers: corsHeaders });
+  }
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const origin = req.headers.get("Origin") || "";
+  if (origin && origin !== "https://apa768799-coder.github.io") return json({ error: "Origin not allowed" }, 403);
+  const authHeader = req.headers.get("Authorization") || "";
+  const token = authHeader.match(/^Bearer\s+(\S+)$/i)?.[1];
+  if (!token) return json({ error: "Войди в NOVA AI." }, 401);
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !anonKey || !serviceRoleKey) return json({ error: "Сервер панели не настроен." }, 500);
+  const auth = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: authData, error: authError } = await auth.auth.getUser(token);
+  if (authError || !authData.user) return json({ error: "Сессия истекла. Войди снова." }, 401);
+  const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: adminRow, error: roleError } = await admin.from("nova_admin_users").select("user_id").eq("user_id", authData.user.id).maybeSingle();
+  if (roleError) {
+    console.error("NOVA admin role lookup failed:", roleError.message);
+    return json({ error: "Не удалось проверить права администратора." }, 500);
+  }
+  if (!adminRow) return json({ error: "Доступ запрещён: у аккаунта нет прав администратора." }, 403);
+  let body: any;
+  try { body = await req.json(); } catch { return json({ error: "Некорректный JSON." }, 400); }
+  const action = body?.action || "overview";
+  try {
+    if (action === "overview") return json({ success: true, dashboard: await dashboard(admin) });
+    if (action === "create_promo") {
+      const code = typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
+      const bonus = Number(body.bonus_tokens);
+      const maximum = Number(body.max_redemptions);
+      if (!/^[A-Z0-9_-]{4,32}$/.test(code)) return json({ error: "Код: 4–32 символа, только A–Z, цифры, дефис и подчёркивание." }, 400);
+      if (!Number.isSafeInteger(bonus) || bonus < 1 || bonus > 1000000000) return json({ error: "Бонус должен быть от 1 до 1 000 000 000 токенов." }, 400);
+      if (!Number.isSafeInteger(maximum) || maximum < 1 || maximum > 1000000) return json({ error: "Лимит активаций должен быть от 1 до 1 000 000." }, 400);
+      const { data, error } = await admin.from("nova_promo_codes").insert({ code, bonus_tokens: bonus, max_redemptions: maximum, redeemed_count: 0, is_active: true }).select("code,bonus_tokens,max_redemptions,redeemed_count,is_active,created_at").single();
+      if (error) return json({ error: error.code === "23505" ? "Такой промокод уже существует." : "Не удалось создать промокод." }, error.code === "23505" ? 409 : 500);
+      return json({ success: true, promo: data });
+    }
+    if (action === "toggle_promo") {
+      const code = typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
+      const isActive = body.is_active === true;
+      if (!code) return json({ error: "Не указан промокод." }, 400);
+      const { data, error } = await admin.from("nova_promo_codes").update({ is_active: isActive }).eq("code", code).select("code,bonus_tokens,max_redemptions,redeemed_count,is_active,created_at").maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ error: "Промокод не найден." }, 404);
+      return json({ success: true, promo: data });
+    }
+    return json({ error: "Неизвестное действие панели." }, 400);
+  } catch (error) {
+    console.error("NOVA admin action failed:", error);
+    return json({ error: "Не удалось выполнить действие панели." }, 500);
+  }
+});
