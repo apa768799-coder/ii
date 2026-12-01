@@ -1075,7 +1075,7 @@ function renderAdminPrompts(prompts) {
   if (!host) return;
   host.replaceChildren();
   const query = ($('adminPromptSearch')?.value || '').trim().toLowerCase();
-  const visible = prompts.filter(item => !query || String(item.email || '').toLowerCase().includes(query) || String(item.prompt_text || '').toLowerCase().includes(query) || String(item.model || '').toLowerCase().includes(query));
+  const visible = prompts.filter(item => !query || String(item.email || '').toLowerCase().includes(query) || String(item.prompt_text || '').toLowerCase().includes(query) || String(item.response_text || '').toLowerCase().includes(query) || String(item.model || '').toLowerCase().includes(query));
   if (!visible.length) {
     const empty = document.createElement('div'); empty.className = 'admin-empty';
     empty.textContent = query ? 'По этому запросу ничего не найдено.' : 'За последние 30 дней запросов пока нет.';
@@ -1087,9 +1087,12 @@ function renderAdminPrompts(prompts) {
     const who = document.createElement('strong'); who.textContent = item.email || 'Неизвестный пользователь';
     const time = document.createElement('time'); time.textContent = formatAdminDate(item.created_at);
     top.append(who, time);
+    const promptLabel = document.createElement('strong'); promptLabel.className = 'admin-prompt-label'; promptLabel.textContent = 'ВОПРОС';
     const prompt = document.createElement('p'); prompt.className = 'admin-prompt-text'; prompt.textContent = item.prompt_text || 'Текст не сохранён';
+    const answerLabel = document.createElement('strong'); answerLabel.className = 'admin-prompt-label'; answerLabel.textContent = 'ОТВЕТ NOVA';
+    const answer = document.createElement('p'); answer.className = 'admin-prompt-answer'; answer.textContent = item.response_text || (item.success ? 'Ответ не был сохранён для этой записи.' : 'Ответ не получен из-за ошибки запроса.');
     const meta = document.createElement('small'); meta.textContent = (getModelName(item.model) || item.model || 'Модель не указана') + ' · ' + (item.success ? 'Успешно' : 'Ошибка') + ' · HTTP ' + (item.status_code || '—');
-    row.append(top, prompt, meta); host.append(row);
+    row.append(top, promptLabel, prompt, answerLabel, answer, meta); host.append(row);
   });
 }
 function renderAdminModels(models) {
