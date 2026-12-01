@@ -56,6 +56,7 @@ async function recordAdminEvent(
   statusCode: number,
   durationMs: number,
   errorCode: string | null = null,
+  promptText: string | null = null,
 ) {
   try {
     const { error } = await admin.from("nova_admin_events").insert({
@@ -66,6 +67,7 @@ async function recordAdminEvent(
       status_code: statusCode,
       duration_ms: Math.max(0, Math.round(durationMs)),
       error_code: errorCode,
+      prompt_text: promptText,
     });
     if (error) console.error("NOVA admin event write failed:", error.message);
   } catch (error) {
@@ -202,6 +204,19 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Общий текстовый контекст слишком большой. Максимум 100 000 символов." }, 413);
   }
 
+  const latestUserMessage = [...messages].reverse().find((message: any) => message?.role === "user");
+  const promptText = (() => {
+    if (!latestUserMessage) return null;
+    if (typeof latestUserMessage.content === "string") return latestUserMessage.content.trim().slice(0, 8000) || null;
+    if (Array.isArray(latestUserMessage.content)) {
+      const textParts = latestUserMessage.content.filter((part: any) => part?.type === "text" && typeof part.text === "string").map((part: any) => part.text);
+      const hasImage = latestUserMessage.content.some((part: any) => part?.type === "image_url");
+      const text = textParts.join("\\n").trim();
+      return (text + (hasImage ? (text ? "\\n" : "") + "[Изображение приложено]" : "")).slice(0, 8000) || null;
+    }
+    return null;
+  })();
+
   const estimatedInputTokens = estimateInputTokens(messages);
   if (estimatedInputTokens + MAX_OUTPUT_TOKENS > MONTHLY_LIMIT) {
     return json({
@@ -251,7 +266,7 @@ Deno.serve(async (req: Request) => {
       Number(reservation.promo_reserved_tokens) || 0,
       0,
     );
-    await recordAdminEvent(admin, authData.user.id, "chat", model, false, 502, Date.now() - requestStartedAt, "network_error");
+    await recordAdminEvent(admin, authData.user.id, "chat", model, false, 502, Date.now() - requestStartedAt, "network_error", promptText);
     console.error("APInex network error:", error);
     return json({ error: "Не удалось связаться с AI-провайдером. Попробуй позже." }, 502);
   }
@@ -268,7 +283,7 @@ Deno.serve(async (req: Request) => {
       Number(reservation.promo_reserved_tokens) || 0,
       0,
     );
-    await recordAdminEvent(admin, authData.user.id, "chat", model, false, 502, Date.now() - requestStartedAt, "invalid_provider_response");
+    await recordAdminEvent(admin, authData.user.id, "chat", model, false, 502, Date.now() - requestStartedAt, "invalid_provider_response", promptText);
     return json({ error: "APInex вернул некорректный ответ." }, 502);
   }
 
@@ -281,7 +296,7 @@ Deno.serve(async (req: Request) => {
       Number(reservation.promo_reserved_tokens) || 0,
       0,
     );
-    await recordAdminEvent(admin, authData.user.id, "chat", model, false, upstream.status, Date.now() - requestStartedAt, "provider_error");
+    await recordAdminEvent(admin, authData.user.id, "chat", model, false, upstream.status, Date.now() - requestStartedAt, "provider_error", promptText);
     console.error("APInex request failed:", upstream.status);
     return json(
       { error: upstream.status === 429 ? "APInex временно ограничил запросы. Попробуй позже." : "Ошибка запроса к AI-провайдеру." },
@@ -305,6 +320,6 @@ Deno.serve(async (req: Request) => {
     actualTokens,
   );
 
-  await recordAdminEvent(admin, authData.user.id, "chat", model, true, 200, Date.now() - requestStartedAt);
+  await recordAdminEvent(admin, authData.user.id, "chat", model, true, 200, Date.now() - requestStartedAt, null, promptText);
   return json({ ...result, nova_quota: quota }, 200);
 });
