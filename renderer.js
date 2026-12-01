@@ -311,6 +311,7 @@ function createHistoryButton(chat) {
   remove.addEventListener('click', e => {
     e.stopPropagation();
     if (!confirm('Удалить этот диалог из истории?')) return;
+    if (novaFirebaseUser) deleteFirebaseConversation(chat.id).catch(error => console.warn('[NOVA] Cloud chat deletion deferred:', error?.message || error));
     conversations = conversations.filter(c => c.id !== chat.id); saveConversations();
     if (activeChatId === chat.id) createNewChat(); else renderHistory($('historySearch').value);
     showToast('Диалог удалён');
@@ -643,6 +644,26 @@ async function writeFirebaseConversation(chat) {
     if (operationCount >= 400) await flush();
   }
   await flush();
+}
+
+async function deleteFirebaseConversation(chatId) {
+  const user = novaFirebaseUser || window.NOVA_FIREBASE?.auth?.currentUser;
+  if (!user || !chatId) return;
+  const chatRef = getFirebase().db.collection('users').doc(user.uid).collection('chats').doc(String(chatId));
+  const messages = await chatRef.collection('messages').get();
+  let batch = getFirebase().db.batch();
+  let count = 0;
+  for (const doc of messages.docs) {
+    batch.delete(doc.ref);
+    count++;
+    if (count >= 400) {
+      await batch.commit();
+      batch = getFirebase().db.batch();
+      count = 0;
+    }
+  }
+  batch.delete(chatRef);
+  await batch.commit();
 }
 
 async function handleFirebaseUser(user) {
