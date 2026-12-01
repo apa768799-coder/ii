@@ -1,13 +1,13 @@
 # NOVA AI 2.0 — Developer Edition for Windows
 
-NOVA AI is an Electron desktop application for Windows with a regular AI chat and a separate **NOVA CODEX** workspace. It connects to the APInex OpenAI-compatible Chat Completions API.
+NOVA AI is an Electron desktop application for Windows with a regular AI chat and a separate **NOVA CODEX** workspace. It connects to the configured OpenAI-compatible Chat Completions API.
 
 > Project language: Russian. See [`README_RU.md`](README_RU.md) for the full Russian guide and feature details.
 
 ## Features
 
 - Separate Chat and CODEX workspaces.
-- 24 configurable APInex model routes supplied for this project.
+- 24 configured model routes supplied for this project.
 - CODEX assigns different specialist roles to model responses and synthesizes one combined answer.
 - Light theme by default, optional dark theme, saved locally.
 - Site-code workflow for sending HTML/CSS/JavaScript with a requested change.
@@ -18,7 +18,7 @@ NOVA AI is an Electron desktop application for Windows with a regular AI chat an
 
 - Windows 10 or later.
 - Node.js and npm. Node.js 22 LTS is a good starting point.
-- An APInex API key for live model requests.
+- A model provider API key for live model requests.
 
 ## Run from source
 
@@ -44,7 +44,7 @@ NOVA AI is an Electron desktop application for Windows with a regular AI chat an
 
    On Windows, `NOVA_START.bat` is also provided. It installs dependencies on first launch and attempts to repair a missing Electron binary from the local Electron cache or installer.
 
-6. Open connection settings in the app and enter your own APInex key. Never paste the key into source files or commit it to GitHub.
+6. Open connection settings in the app and enter your own model provider API key. Never paste the key into source files or commit it to GitHub.
 
 ## Build a Windows installer
 
@@ -58,7 +58,7 @@ The installer is written to the `release` folder. Build artifacts and dependenci
 
 ## CODEX usage and quota
 
-A CODEX run can issue up to 25 APInex requests: up to 24 independent agent/model calls and one synthesis call. Availability, rate limits, prices, and daily quotas are controlled by APInex and may change. The agent roles are prompt specializations, not separate human experts or a guarantee of correctness. Review generated code and run tests before using it.
+A CODEX run can issue up to 25 model requests: up to 24 independent agent/model calls and one synthesis call. Availability, rate limits, prices, and daily quotas are controlled by the configured model provider and may change. The agent roles are prompt specializations, not separate human experts or a guarantee of correctness. Review generated code and run tests before using it.
 
 ## Security notes
 
@@ -77,14 +77,14 @@ No open-source license is included in this repository. Unless a license is added
 ## NOVA AI 2.0 — Developer Edition
 
 - **Developer Studio:** open a local project folder, browse and edit supported text files, save with Ctrl+S, and run commands in an integrated PowerShell/Bash terminal. File operations are confined to the selected project folder. Terminal commands execute with the current Windows user permissions and require explicit user action.
-- **Deep Research:** APInex Web Research integration with lite, standard and deep effort; returns the report and source links.
-- **Model Lab:** benchmark all 24 configured chat routes against one prompt, with actual response status and elapsed time. The comparison can issue up to 24 APInex requests.
+- **Deep Research:** Web Research integration with lite, standard and deep effort; returns the report and source links.
+- **Model Lab:** benchmark all 24 configured chat routes against one prompt, with actual response status and elapsed time. The comparison can issue up to 24 model requests.
 - **Long-term memory:** local notes stored in the application profile and added as context to future chat requests. Memory is not synced to cloud.
 - **Voice assistant:** speech recognition where supported by Chromium/Windows and local speech synthesis.
 - **File analysis:** TXT/MD/code/CSV, PDF text extraction, DOCX text extraction and PNG/JPEG/WebP image inputs. Image analysis requires a model that supports vision.
-- **Image generation:** APInex image endpoint; enter an exact image model ID enabled for your APInex account. Chat model routes are not automatically image models.
+- **Image generation:** server-side image endpoint; enter an exact image model ID enabled for your provider account. Chat model routes are not automatically image models.
 - **Task automation:** save named local command shortcuts and run them manually from an opened project. No background execution.
 
-The research and image tools use the server-side `nova-tools` Edge Function and the APInex secret is never sent to the renderer. Tool requests reserve usage against the same per-account monthly NOVA quota. APInex may apply its own separate balance and rate limits. The image model ID must be verified with APInex before use.
+The research and image tools use the server-side `nova-tools` Edge Function and the provider secret is never sent to the renderer. Tool requests reserve usage against the same per-account monthly NOVA quota. The configured provider may apply its own separate balance and rate limits. The image model ID must be verified with your provider before use.
 
 The integrated terminal is a real command shell. Only open trusted project folders and run commands you understand. NOVA does not execute generated code or automation scripts without an explicit user action.
