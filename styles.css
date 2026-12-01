@@ -1023,7 +1023,7 @@ html[data-theme="dark"] .promo-redeem-controls input{border-color:#3c5044;backgr
 .privacy-footer-link.telegram-channel-link:hover{color:#6b5595;text-decoration:underline}
 
 /* Firebase authentication */
-.google-auth-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:11px;margin-top:16px;padding:12px 16px;border:1px solid var(--line,#dce5df);border-radius:12px;background:var(--surface,#fff);color:var(--text,#1d2922);font:600 13px inherit;cursor:pointer;transition:transform .18s,border-color .18s,background .18s}
+.google-auth-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:11px;margin-top:16px;padding:12px 16px;border:1px solid var(--line,#dce5df);border-radius:12px;background:var(--surface,#fff);color:var(--text,#1d2922);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:transform .18s,border-color .18s,background .18s}
 .google-auth-btn:hover{transform:translateY(-1px);border-color:#9bb9a6;background:var(--surface-soft,#f7faf8)}
 .google-auth-btn:disabled{opacity:.55;cursor:wait;transform:none}
 .google-auth-mark{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff;color:#4285f4;font:700 16px Arial,sans-serif;box-shadow:0 1px 4px #0002}
