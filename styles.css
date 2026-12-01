@@ -1098,3 +1098,9 @@ html[data-theme="dark"] .admin-state.unknown{background:#2a302c;color:#b1bbb4}
 .sidebar-admin-link:hover,.sidebar-admin-link.active{background:#203b30;color:#d9ffe8;border-color:#527e63}
 html[data-theme="light"] .sidebar-admin-link{color:#26764c;background:#f0f8f2;border-color:#d6e9dc}
 html[data-theme="light"] .sidebar-admin-link:hover,html[data-theme="light"] .sidebar-admin-link.active{background:#e5f4e9;color:#155d39;border-color:#a9d2b7}
+
+
+/* Live model health check button */
+.admin-models-panel .admin-heading-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.admin-models-panel .admin-heading-actions .dev-primary{min-height:31px;padding:0 10px;font-size:9px}
+.admin-models-panel .admin-heading-actions .dev-primary:disabled{opacity:.55;cursor:wait}
