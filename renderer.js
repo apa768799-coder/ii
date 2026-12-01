@@ -1036,9 +1036,11 @@ function renderAdminDashboard(data) {
   if (!data) return;
   const stats = data.stats || {};
   const isJunior = data.role === 'junior';
+  const isOwner = data.role === 'owner';
+  const isSenior = data.role === 'senior';
   novaAdminRole = data.role || novaAdminRole;
   $('adminStats').hidden = isJunior;
-  $('adminRolesPanel').hidden = isJunior;
+  $('adminRolesPanel').hidden = !isOwner;
   $('adminModelsPanel').hidden = isJunior;
   $('adminPromosPanel').hidden = isJunior;
   $('adminErrorsPanel').hidden = isJunior;
@@ -1055,7 +1057,11 @@ function renderAdminDashboard(data) {
   $('adminEventCount').textContent = formatAdminNumber(stats.requests_24h) + ' событий';
   renderAdminUsers(data.users || []);
   renderAdminPrompts(data.prompts || []);
-  if (!isJunior) renderAdminRoles(data.users || [], data.admins || []);
+  if (isOwner) renderAdminRoles(data.users || [], data.admins || []);
+  const promoBonusMax = isSenior ? 1000000 : 1000000000;
+  $('adminPromoBonus').max = String(promoBonusMax);
+  if (Number($('adminPromoBonus').value) > promoBonusMax) $('adminPromoBonus').value = String(promoBonusMax);
+  $('adminPromoBonus').title = isSenior ? 'Максимум для старшего администратора — 1 000 000 токенов' : 'Максимум для владельца — 1 000 000 000 токенов';
   renderAdminModels(data.models || []);
   renderAdminPromos(data.promos || []);
   renderAdminErrors(data.errors || []);
@@ -1088,26 +1094,34 @@ function renderAdminRoles(users, admins) {
   users.forEach(user => { const option = document.createElement('option'); option.value = user.id; option.textContent = user.email || user.id; select.append(option); });
   if (users.some(user => user.id === previous)) select.value = previous;
   const host = $('adminRolesList'); host.replaceChildren();
-  const juniors = admins.filter(item => item.role === 'junior');
-  if (!juniors.length) { const empty = document.createElement('div'); empty.className = 'admin-empty'; empty.textContent = 'Младшие администраторы ещё не назначены.'; host.append(empty); return; }
-  juniors.forEach(item => { const row = document.createElement('div'); row.className = 'admin-role-row'; const label = document.createElement('strong'); label.textContent = item.email; const badge = document.createElement('span'); badge.className = 'admin-state good'; badge.textContent = 'МЛАДШИЙ АДМИН'; row.append(label, badge); host.append(row); });
+  const assigned = admins.filter(item => ['owner', 'senior', 'junior'].includes(item.role));
+  if (!assigned.length) { const empty = document.createElement('div'); empty.className = 'admin-empty'; empty.textContent = 'Администраторы ещё не назначены.'; host.append(empty); return; }
+  assigned.forEach(item => {
+    const row = document.createElement('div'); row.className = 'admin-role-row';
+    const label = document.createElement('strong'); label.textContent = item.email;
+    const badge = document.createElement('span'); badge.className = 'admin-state good';
+    badge.textContent = item.role === 'owner' ? 'ВЛАДЕЛЕЦ' : item.role === 'senior' ? 'СТАРШИЙ АДМИН' : 'МЛАДШИЙ АДМИН';
+    row.append(label, badge); host.append(row);
+  });
 }
-async function changeJuniorRole(role) {
+async function changeAdminRole(role) {
   if (novaAdminRole !== 'owner') return;
   const userId = $('adminRoleUser').value;
   if (!userId) { $('adminRoleStatus').textContent = 'Сначала выбери пользователя.'; return; }
-  const button = role === 'junior' ? $('adminGrantJunior') : $('adminRevokeJunior');
+  const button = role === 'junior' ? $('adminGrantJunior') : role === 'senior' ? $('adminGrantSenior') : $('adminRevokeJunior');
   button.disabled = true; $('adminRoleStatus').textContent = 'Сохраняю роль…';
   try {
     await novaAdminRequest('set_role', { user_id: userId, role });
-    $('adminRoleStatus').textContent = role === 'junior' ? 'Роль младшего администратора выдана.' : 'Роль младшего администратора снята.';
+    const label = role === 'junior' ? 'младшего администратора' : role === 'senior' ? 'старшего администратора' : 'роль администратора';
+    $('adminRoleStatus').textContent = role === 'none' ? 'Роль администратора снята.' : 'Выдана роль: ' + label + '.';
     await refreshAdminDashboard();
-    showToast(role === 'junior' ? 'Младший администратор назначен' : 'Роль снята');
+    showToast(role === 'none' ? 'Роль снята' : 'Назначен ' + label);
   } catch (error) { $('adminRoleStatus').textContent = error.message || 'Не удалось изменить роль.'; }
   finally { button.disabled = false; }
 }
-$('adminGrantJunior').addEventListener('click', () => changeJuniorRole('junior'));
-$('adminRevokeJunior').addEventListener('click', () => changeJuniorRole('none'));
+$('adminGrantJunior').addEventListener('click', () => changeAdminRole('junior'));
+$('adminGrantSenior').addEventListener('click', () => changeAdminRole('senior'));
+$('adminRevokeJunior').addEventListener('click', () => changeAdminRole('none'));
 
 function renderAdminPrompts(prompts) {
   const host = $('adminPromptsList');
