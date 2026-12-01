@@ -505,10 +505,10 @@ async function ensureFirebaseProfile(user) {
     email: user.email || '',
     displayName: user.displayName || '',
     photoURL: user.photoURL || '',
-    provider: user.providerData?.[0]?.providerId || 'password',
     updatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
   };
   if (!existing.exists) {
+    profile.provider = user.providerData?.[0]?.providerId || 'password';
     profile.createdAt = window.firebase.firestore.FieldValue.serverTimestamp();
     profile.schemaVersion = 1;
   }
