@@ -526,7 +526,7 @@ async function exchangeFirebaseSession(user) {
       'apikey': NOVA_SUPABASE_PUBLIC_KEY,
       'Content-Type': 'application/json'
     },
-    body: '{}'
+    body: JSON.stringify({ firebaseApiKey: getFirebase().app.options.apiKey })
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || !payload.token_hash) {
