@@ -47,6 +47,32 @@ const MAX_IMAGES_PER_REQUEST = 3;
 const MAX_IMAGE_DATA_URI_CHARS = 7_100_000;
 const IMAGE_TOKEN_RESERVATION = 12000;
 
+async function recordAdminEvent(
+  admin: ReturnType<typeof createClient>,
+  userId: string,
+  feature: string,
+  model: string | null,
+  success: boolean,
+  statusCode: number,
+  durationMs: number,
+  errorCode: string | null = null,
+) {
+  try {
+    const { error } = await admin.from("nova_admin_events").insert({
+      actor_user_id: userId,
+      feature,
+      model,
+      success,
+      status_code: statusCode,
+      duration_ms: Math.max(0, Math.round(durationMs)),
+      error_code: errorCode,
+    });
+    if (error) console.error("NOVA admin event write failed:", error.message);
+  } catch (error) {
+    console.error("NOVA admin event write failed:", error);
+  }
+}
+
 function estimateInputTokens(messages: any[]) {
   return messages.reduce((total, message) => {
     if (typeof message.content === "string") return total + message.content.length;
@@ -183,6 +209,7 @@ Deno.serve(async (req: Request) => {
     }, 413);
   }
 
+  const requestStartedAt = Date.now();
   const reservedTokens = estimatedInputTokens + MAX_OUTPUT_TOKENS;
   const { data: reservation, error: reserveError } = await admin.rpc("nova_usage_reserve", {
     p_user_id: authData.user.id,
@@ -224,6 +251,7 @@ Deno.serve(async (req: Request) => {
       Number(reservation.promo_reserved_tokens) || 0,
       0,
     );
+    await recordAdminEvent(admin, authData.user.id, "chat", model, false, 502, Date.now() - requestStartedAt, "network_error");
     console.error("APInex network error:", error);
     return json({ error: "Не удалось связаться с AI-провайдером. Попробуй позже." }, 502);
   }
@@ -240,6 +268,7 @@ Deno.serve(async (req: Request) => {
       Number(reservation.promo_reserved_tokens) || 0,
       0,
     );
+    await recordAdminEvent(admin, authData.user.id, "chat", model, false, 502, Date.now() - requestStartedAt, "invalid_provider_response");
     return json({ error: "APInex вернул некорректный ответ." }, 502);
   }
 
@@ -252,6 +281,7 @@ Deno.serve(async (req: Request) => {
       Number(reservation.promo_reserved_tokens) || 0,
       0,
     );
+    await recordAdminEvent(admin, authData.user.id, "chat", model, false, upstream.status, Date.now() - requestStartedAt, "provider_error");
     console.error("APInex request failed:", upstream.status);
     return json(
       { error: upstream.status === 429 ? "APInex временно ограничил запросы. Попробуй позже." : "Ошибка запроса к AI-провайдеру." },
@@ -275,5 +305,6 @@ Deno.serve(async (req: Request) => {
     actualTokens,
   );
 
+  await recordAdminEvent(admin, authData.user.id, "chat", model, true, 200, Date.now() - requestStartedAt);
   return json({ ...result, nova_quota: quota }, 200);
 });
