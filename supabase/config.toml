@@ -1,2 +1,5 @@
 [functions.nova-auth-bridge]
 verify_jwt = false
+
+[functions.nova-admin]
+verify_jwt = true
