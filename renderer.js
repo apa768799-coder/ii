@@ -552,6 +552,7 @@ function updateAuthUI(session) {
     novaAdminDashboard = null;
     window.NOVA_ADMIN_ACCESS = false;
     $('navAdmin').hidden = true;
+    $('sidebarAdminLink').hidden = true;
     updateQuotaDisplay(null);
     openSettings();
   }
@@ -952,9 +953,10 @@ function setWorkspace(name) {
   $('conversation').hidden = !isChat;
   $('composerArea').hidden = !isChat;
   Object.entries(map).forEach(([key,id]) => { const node=$(id); if(node) node.hidden = activeWorkspace !== key; });
-  ['navChat','navCodex','navDeveloper','navResearch','navCompare','navTools','navAgents','navPlugins','navAdmin'].forEach(id => $(id)?.classList.remove('active'));
+  ['navChat','navCodex','navDeveloper','navResearch','navCompare','navTools','navAgents','navPlugins','navAdmin','sidebarAdminLink'].forEach(id => $(id)?.classList.remove('active'));
   const nav = { chat:'navChat',codex:'navCodex',developer:'navDeveloper',research:'navResearch',compare:'navCompare',tools:'navTools',agents:'navAgents',plugins:'navPlugins',admin:'navAdmin' }[activeWorkspace];
   if(nav) $(nav)?.classList.add('active');
+  if (activeWorkspace === 'admin') $('sidebarAdminLink')?.classList.add('active');
   $('workspaceEyebrow').textContent = ({chat:'ЛИЧНАЯ МАСТЕРСКАЯ',codex:'КОМАНДНОЕ РАБОЧЕЕ ПРОСТРАНСТВО',developer:'DEVELOPER STUDIO',research:'DEEP RESEARCH',compare:'MODEL LAB',tools:'PERSONAL AI SYSTEM',agents:'AGENT STUDIO',plugins:'PLUGIN MARKETPLACE',admin:'ADMIN CONTROL CENTER'})[activeWorkspace];
   $('chatTitle').textContent = ({chat:activeChatId?(conversations.find(c=>c.id===activeChatId)?.title||'Диалог'):'Новый диалог',codex:'NOVA CODEX',developer:'NOVA Developer Studio',research:'NOVA Deep Research',compare:'NOVA Model Lab',tools:'NOVA AI Tools',agents:'NOVA Agents',plugins:'NOVA Plugins',admin:'NOVA Control Center'})[activeWorkspace];
   $('renameChat').hidden = !isChat;
@@ -1011,17 +1013,20 @@ async function novaAdminRequest(action = 'overview', extra = {}) {
 }
 async function checkAdminAccess(userId) {
   $('navAdmin').hidden = true;
+  $('sidebarAdminLink').hidden = true;
   try {
     const result = await novaAdminRequest('overview');
     if (authSession?.user?.id !== userId) return;
     window.NOVA_ADMIN_ACCESS = true;
     $('navAdmin').hidden = false;
+    $('sidebarAdminLink').hidden = false;
     novaAdminDashboard = result.dashboard || null;
     renderAdminDashboard(novaAdminDashboard);
   } catch (error) {
     if (authSession?.user?.id !== userId) return;
     window.NOVA_ADMIN_ACCESS = false;
     $('navAdmin').hidden = true;
+    $('sidebarAdminLink').hidden = true;
     if (error.status !== 403) console.warn('[NOVA] Control Center is not available:', error.message);
   }
 }
@@ -1567,6 +1572,7 @@ $('navTools').addEventListener('click',()=>setWorkspace('tools'));
 $('navAgents').addEventListener('click',()=>setWorkspace('agents'));
 $('navPlugins').addEventListener('click',()=>setWorkspace('plugins'));
 $('navAdmin').addEventListener('click',()=>setWorkspace('admin'));
+$('sidebarAdminLink').addEventListener('click',()=>setWorkspace('admin'));
 $('agentCreateOpen').addEventListener('click',openAgentModal);
 $('agentCreateClose').addEventListener('click',closeAgentModal);
 $('agentCreateSave').addEventListener('click',saveAgentProfile);
