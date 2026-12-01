@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { importX509, jwtVerify } from "https://esm.sh/jose@5.9.6";
 
 const FIREBASE_PROJECT_ID = "nova-ai-b6481";
-const FIREBASE_API_KEY = "AIzaSyDDFEqBGWRnQDOTqZtyF61-083bsrsoP4";
 const REDIRECT_URL = "https://apa768799-coder.github.io/ii/";
 const ALLOWED_ORIGIN = "https://apa768799-coder.github.io";
 const corsHeaders = {
@@ -18,30 +18,103 @@ function json(data: unknown, status = 200) {
   });
 }
 
-// Firebase Identity Toolkit validates the signed ID token and returns its verified claims.
-async function verifyFirebaseToken(idToken: string) {
+// Verify Firebase ID tokens cryptographically against Google's rotating signing certificates.
+// This avoids turning a temporary Identity Toolkit REST/API-key problem into a login outage.
+let firebaseCertCache: Record<string, string> | null = null;
+let firebaseCertCacheExpiresAt = 0;
+
+async function getFirebaseSigningCertificates(forceRefresh = false): Promise<Record<string, string>> {
+  if (!forceRefresh && firebaseCertCache && Date.now() < firebaseCertCacheExpiresAt) {
+    return firebaseCertCache;
+  }
   const response = await fetch(
-    `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FIREBASE_API_KEY}`,
+    "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com",
+    { signal: AbortSignal.timeout(10000) },
+  );
+  if (!response.ok) {
+    throw new Error(`Firebase signing certificates unavailable (HTTP ${response.status}).`);
+  }
+  const certificates = await response.json() as Record<string, string>;
+  if (!certificates || typeof certificates !== "object") {
+    throw new Error("Firebase signing certificates response was invalid.");
+  }
+  const cacheControl = response.headers.get("cache-control") || "";
+  const maxAge = Number(cacheControl.match(/max-age=(\\d+)/i)?.[1] || 3600);
+  firebaseCertCache = certificates;
+  firebaseCertCacheExpiresAt = Date.now() + Math.max(60, Math.min(maxAge, 21600)) * 1000;
+  return certificates;
+}
+
+async function verifyFirebaseToken(idToken: string) {
+  const { payload } = await jwtVerify(
+    idToken,
+    async (header) => {
+      if (header.alg !== "RS256" || typeof header.kid !== "string") {
+        throw new Error("Firebase ID token has an unsupported signing header.");
+      }
+      let certificates = await getFirebaseSigningCertificates();
+      let certificate = certificates[header.kid];
+      if (!certificate) {
+        certificates = await getFirebaseSigningCertificates(true);
+        certificate = certificates[header.kid];
+      }
+      if (!certificate) throw new Error("Firebase signing certificate was not found for this token.");
+      return await importX509(certificate, "RS256");
+    },
     {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ idToken }),
-      signal: AbortSignal.timeout(10000),
+      algorithms: ["RS256"],
+      issuer: `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`,
+      audience: FIREBASE_PROJECT_ID,
+      clockTolerance: 5,
     },
   );
-  if (!response.ok) return null;
-  const payload = await response.json();
-  const user = payload?.users?.[0];
-  if (!user || user.disabled) return null;
-  const email = typeof user.email === "string" ? user.email.trim().toLowerCase() : "";
-  if (!user.localId || !email || !email.includes("@")) return null;
-  const providers = Array.isArray(user.providerUserInfo) ? user.providerUserInfo : [];
+
+  const uid = typeof payload.sub === "string" ? payload.sub : "";
+  const tokenUid = typeof payload.user_id === "string" ? payload.user_id : uid;
+  const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
+  if (!uid || uid.length > 128 || tokenUid !== uid || !email || !email.includes("@")) {
+    throw new Error("Verified Firebase ID token is missing required account claims.");
+  }
+
+  const firebaseClaims = payload.firebase && typeof payload.firebase === "object"
+    ? payload.firebase as Record<string, unknown>
+    : {};
+  const provider = typeof firebaseClaims.sign_in_provider === "string"
+    ? firebaseClaims.sign_in_provider
+    : "password";
+
+  // Best-effort account-state lookup. The signed JWT remains the source of identity;
+  // an unavailable lookup endpoint must not block a valid Firebase session.
+  try {
+    const lookup = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${"AIzaSyDDFEqBGWRnQDOTqZtyF61-083bsrsoP4"}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken }),
+        signal: AbortSignal.timeout(5000),
+      },
+    );
+    if (lookup.ok) {
+      const accountPayload = await lookup.json();
+      const account = accountPayload?.users?.[0];
+      if (!account || account.disabled === true || account.localId !== uid) {
+        throw new Error("Firebase account is missing or disabled.");
+      }
+    } else {
+      console.warn("[NOVA] Firebase account-state lookup unavailable; relying on verified signed ID token.", lookup.status);
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message === "Firebase account is missing or disabled.") throw error;
+    console.warn("[NOVA] Firebase account-state lookup failed; relying on verified signed ID token:", error);
+  }
+
   return {
-    uid: String(user.localId),
+    uid,
     email,
-    displayName: typeof user.displayName === "string" ? user.displayName.slice(0, 120) : null,
-    provider: String(providers[0]?.providerId || "password"),
-    emailVerified: user.emailVerified === true,
+    displayName: typeof payload.name === "string" ? payload.name.slice(0, 120) : null,
+    provider,
+    emailVerified: payload.email_verified === true,
   };
 }
 
