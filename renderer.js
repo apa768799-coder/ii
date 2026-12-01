@@ -78,7 +78,7 @@ const systemPrompt = {
   content: 'Ты NOVA — внимательный, дружелюбный и компетентный персональный ИИ-помощник. Отвечай на языке пользователя, по умолчанию на русском. Пиши естественно, без шаблонных вступлений, чрезмерных эмодзи и канцелярита. Сначала дай полезный ответ, затем нужные детали. В технических задачах веди пользователя по шагам, учитывай его уровень и не проси повторять уже предоставленную информацию. Не выдумывай результаты выполнения кода, доступ к сайтам или созданные файлы. Если пользователь просит код, предоставляй полный рабочий код с названием файла и понятной инструкцией запуска. Когда пользователь передал исходники сайта, работай как опытный веб-разработчик: внимательно изучи весь предоставленный код, не удаляй существующие рабочие функции без причины, сохраняй адаптивность и доступность, исправляй проблему целиком. Возвращай полный готовый код каждого изменённого файла, а не обрывки и не псевдокод; перед каждым блоком укажи имя файла. Если кода слишком много для одного ответа, раздели результат на понятные части и прямо напиши, какие файлы ещё нужны. Не утверждай, что сайт опубликован или изменён на сервере — ты только готовишь код для пользователя. Если есть неопределённость — честно обозначь её.'
 };
 
-// Рекомендации по моделям — практические ориентиры по названиям/семействам, не официальный рейтинг APInex.
+// Рекомендации по моделям — практические ориентиры по названиям/семействам, не официальный рейтинг моделей.
 const MODEL_GUIDE = [
   {id:'free/glm-5.3-flashx',name:'GLM 5.3 FlashX',tag:'Универсальная',hint:'Быстрые повседневные задачи и короткие правки кода.',best:'Быстрые ответы, объяснения, небольшие задачи по разработке.',filters:['code','speed'],badge:'Хороший старт'},
   {id:'free/hy4-flash',name:'HY4 Flash',tag:'Быстрые ответы',hint:'Короткие вопросы, черновики и оперативные подсказки.',best:'Повседневный чат, быстрые уточнения, простые инструкции.',filters:['writing','speed']},
@@ -93,7 +93,7 @@ const MODEL_GUIDE = [
   {id:'free/muse-spark-1.3',name:'Muse Spark 1.3',tag:'Идеи и тексты',hint:'Для мозгового штурма и поиска необычных вариантов.',best:'Идеи проектов, названия, сценарии, творческие тексты.',filters:['writing']},
   {id:'free/hy4',name:'HY 4',tag:'Общение и анализ',hint:'Альтернатива для общих вопросов и сравнения ответов.',best:'Универсальные запросы, объяснения, обсуждение вариантов.',filters:['reasoning','writing']},
   {id:'free/minimax-m3.1-flash',name:'MiniMax M3.1 Flash',tag:'Быстрый текст',hint:'Для быстрых черновиков и диалоговых задач.',best:'Короткие тексты, идеи, повседневные вопросы.',filters:['writing','speed']},
-  {id:'free/gpt-6-luna',name:'GPT 6 Luna',tag:'Универсальная',hint:'Отдельный маршрут APInex; не следует путать с официальным продуктом OpenAI.',best:'Можно проверить на общих запросах и сравнить с другими моделями.',filters:['reasoning','writing']},
+  {id:'free/gpt-6-luna',name:'GPT 6 Luna',tag:'Универсальная',hint:'Модель с отдельным названием; не следует путать с официальным продуктом OpenAI.',best:'Можно проверить на общих запросах и сравнить с другими моделями.',filters:['reasoning','writing']},
   {id:'free/glm-5.3',name:'GLM 5.3',tag:'Универсальная',hint:'Для разноплановых запросов и последовательной работы.',best:'Общие вопросы, анализ и задачи разработки.',filters:["code","reasoning"]},
   {id:'free/mimo-v2.6-flash',name:'Mimo V2.6 Flash',tag:'Быстрые ответы',hint:'Быстрый вариант для повседневных задач и коротких запросов.',best:'Короткие объяснения, черновики и оперативные подсказки.',filters:["writing","speed"]},
   {id:'free/minimax-m3',name:'MiniMax M3',tag:'Универсальная',hint:'Дополнительная модель для сложных и повседневных диалогов.',best:'Общие задачи, анализ и генерация текста.',filters:["reasoning","writing"]},
@@ -101,7 +101,7 @@ const MODEL_GUIDE = [
   {id:'free/claude-opus-4.6',name:'Claude 4.6 Opus',tag:'Глубокий анализ',hint:'Вариант для многошаговых задач и подробного разбора.',best:'Архитектура, сложный анализ, большие задачи.',filters:["code","reasoning"],badge:'Для сложных задач'},
   {id:'free/gemini-3.1-pro',name:'Gemini 3.1 Pro',tag:'Сложные задачи',hint:'Попробуй для комплексных запросов и длинных инструкций.',best:'Анализ, планирование, технические и творческие задачи.',filters:["reasoning","writing"]},
   {id:'free/kimi-k2.8',name:'Kimi K2.8',tag:'Большой контекст',hint:'Альтернатива для работы с длинными материалами.',best:'Большие документы, длинные диалоги и анализ контекста.',filters:["reasoning","writing"]},
-  {id:'free/drex-v2.0',name:'Drex 2.0',tag:'Экспериментальная',hint:'Новая модель из каталога APInex — оцени её на своих запросах.',best:'Сравнительные тесты и нестандартные задачи.',filters:["reasoning","writing"]},
+  {id:'free/drex-v2.0',name:'Drex 2.0',tag:'Экспериментальная',hint:'Экспериментальная модель — оцени её на своих запросах.',best:'Сравнительные тесты и нестандартные задачи.',filters:["reasoning","writing"]},
   {id:'free/jev-1.13',name:'Jev 1.13',tag:'Экспериментальная',hint:'Специализация по одному названию неясна — лучше сначала протестировать.',best:'Сравнительные тесты и нестандартные короткие запросы.',filters:['writing']},
   {id:'free/deepseek-v4-flash-0731',name:'Deepseek V4 Flash',tag:'Быстрый код',hint:'Попробуй для коротких технических вопросов и небольших исправлений.',best:'Разбор фрагмента кода, объяснение ошибок, простые правки.',filters:['code','speed']}
 ];
@@ -1272,7 +1272,7 @@ async function runCodexWithSupabase(messages, synthesisModel) {
   const failed = results.filter(item => item && !item.ok);
   if (!successful.length) {
     const sample = failed.slice(0, 3).map(item => item.name + ': ' + item.error).join(' | ');
-    throw new Error('Ни один агент не ответил. Проверь доступность моделей и лимиты APInex. ' + sample);
+    throw new Error('Ни один агент не ответил. Проверь доступность моделей и лимиты моделей. ' + sample);
   }
   updateCodexProgress({ stage: 'quality-review', completed: models.length, total: models.length, successful: successful.length });
   const candidateText = successful.map((item, index) => {
@@ -1318,7 +1318,7 @@ async function runCodexWorkspace() {
   const context = $('codexContext').value.trim();
   if (!task && !context) { showToast('Сначала опиши задачу или добавь контекст', 'error'); $('codexTask').focus(); return; }
   if (context.length > 38000) { showToast('Контекст слишком большой. Для одного запуска CODEX максимум 38 000 символов.', 'error'); return; }
-  const accepted = confirm('Запустить NOVA CODEX?\n\n24 специализированные модели и главный координатор выполнят до 25 запросов. Это расходует квоты APInex. Продолжить?');
+  const accepted = confirm('Запустить NOVA CODEX?\n\n24 специализированные модели и главный координатор выполнят до 25 запросов. Это расходует квоты моделей. Продолжить?');
   if (!accepted) return;
   const accessToken = await getAccessToken();
   if (!accessToken) return;
@@ -1346,7 +1346,7 @@ async function runCodexWorkspace() {
     showToast('CODEX завершил задачу · ' + successNames.length + '/' + MODEL_GUIDE.length + ' моделей ответили');
   } catch (error) {
     $('codexResultMeta').textContent = 'Не удалось завершить работу команды';
-    renderCodexResult('## Ошибка запуска CODEX\n\n' + (error?.message || 'Не удалось получить ответ NOVA AI.') + '\n\nПроверь вход в аккаунт, доступность моделей и квоты APInex.');
+    renderCodexResult('## Ошибка запуска CODEX\n\n' + (error?.message || 'Не удалось получить ответ NOVA AI.') + '\n\nПроверь вход в аккаунт, доступность моделей и квоты моделей.');
     showToast('CODEX не смог завершить запуск', 'error');
   } finally {
     busy = false;
@@ -1371,7 +1371,7 @@ function appendTerminal(value,kind='stdout'){const line=document.createElement('
 async function runTerminalCommand(){const command=$('devTerminalCommand').value.trim();if(!command||!devProject)return;if(devTerminalSession)return showToast('Сначала дождись завершения команды или нажми «Стоп».','error');appendTerminal('PS> '+command,'command');$('devTerminalCommand').value='';try{const session=await window.nova.runTerminal(command);devTerminalSession=session.id;$('devTerminalStop').disabled=false;if(!devTerminalUnsubscribe)devTerminalUnsubscribe=window.nova.onTerminalData(event=>{if(devTerminalSession&&event.id!==devTerminalSession)return;if(!devTerminalSession)devTerminalSession=event.id;if(event.stream==='exit'){appendTerminal('Процесс завершён · код '+event.code,'muted');devTerminalSession=null;$('devTerminalStop').disabled=true}else appendTerminal(event.data,event.stream)})}catch(e){appendTerminal(e.message||'Ошибка запуска','stderr')}}
 async function runResearch(){const input=$('researchPrompt').value.trim();if(!input)return showToast('Введи тему исследования','error');$('researchRun').disabled=true;$('researchRun').textContent='Исследую…';$('researchResult').hidden=false;$('researchResult').textContent='Собираю источники и готовлю отчёт…';try{const token=await getAccessToken();if(!token)return;const {data,error}=await supabaseClient.functions.invoke('nova-tools',{body:{action:'research',input,research_effort:$('researchEffort').value}});if(error)throw new Error(data?.error||error.message||'Ошибка исследования');const result=data.content+'\\n\\n## Источники\\n'+data.sources.map((s,i)=>'['+(i+1)+'] '+(s.title||s.url)+' — '+s.url).join('\\n');$('researchResult').innerHTML=formatText(result).html+'<div class="tool-sources">'+data.sources.map((s,i)=>'<p><a href="'+escapeHtml(s.url)+'" target="_blank" rel="noopener">['+(i+1)+'] '+escapeHtml(s.title||s.url)+'</a></p>').join('')+'</div>';lastAssistantAnswer=result}catch(e){$('researchResult').textContent=e.message||'Исследование не удалось'}finally{$('researchRun').disabled=false;$('researchRun').textContent='Начать исследование ↗'}}
 function renderCompareCard(item){const card=document.createElement('article');card.className='compare-card';const head=document.createElement('header');const name=document.createElement('span');name.textContent=item.name;const meta=document.createElement('small');meta.textContent=item.status==='ok'?item.ms+' мс':'Ошибка';head.append(name,meta);const body=document.createElement('p');body.textContent=item.answer||item.error;card.append(head,body);return card}
-async function runModelComparison(){const prompt=$('comparePrompt').value.trim();if(!prompt)return showToast('Введи тестовое задание','error');if(!confirm('Запустить до 24 запросов APInex? Это может расходовать квоты моделей.'))return;busy=true;$('compareRun').disabled=true;const host=$('compareResults');host.innerHTML='';const results=[];const queue=[...MODEL_GUIDE];let finished=0;$('compareProgress').textContent='0 / 24 завершено';const workers=Array.from({length:4},async()=>{while(queue.length){const item=queue.shift();const start=performance.now();try{const answer=await invokeNovaModel(item.id,[systemPrompt,{role:'user',content:prompt}]);results.push({id:item.id,name:item.name,status:'ok',ms:Math.round(performance.now()-start),answer})}catch(e){results.push({id:item.id,name:item.name,status:'error',ms:Math.round(performance.now()-start),error:e.message||'Недоступна'})}finished++;$('compareProgress').textContent=finished+' / 24 завершено';host.replaceChildren(...results.sort((a,b)=>MODEL_GUIDE.findIndex(x=>x.id===a.id)-MODEL_GUIDE.findIndex(x=>x.id===b.id)).map(renderCompareCard))}});try{await Promise.all(workers)}finally{busy=false;$('compareRun').disabled=false;$('compareProgress').textContent=results.filter(x=>x.status==='ok').length+' успешно · '+results.filter(x=>x.status!=='ok').length+' ошибок'}}
+async function runModelComparison(){const prompt=$('comparePrompt').value.trim();if(!prompt)return showToast('Введи тестовое задание','error');if(!confirm('Запустить до 24 запросов к моделям? Это может расходовать квоты моделей.'))return;busy=true;$('compareRun').disabled=true;const host=$('compareResults');host.innerHTML='';const results=[];const queue=[...MODEL_GUIDE];let finished=0;$('compareProgress').textContent='0 / 24 завершено';const workers=Array.from({length:4},async()=>{while(queue.length){const item=queue.shift();const start=performance.now();try{const answer=await invokeNovaModel(item.id,[systemPrompt,{role:'user',content:prompt}]);results.push({id:item.id,name:item.name,status:'ok',ms:Math.round(performance.now()-start),answer})}catch(e){results.push({id:item.id,name:item.name,status:'error',ms:Math.round(performance.now()-start),error:e.message||'Недоступна'})}finished++;$('compareProgress').textContent=finished+' / 24 завершено';host.replaceChildren(...results.sort((a,b)=>MODEL_GUIDE.findIndex(x=>x.id===a.id)-MODEL_GUIDE.findIndex(x=>x.id===b.id)).map(renderCompareCard))}});try{await Promise.all(workers)}finally{busy=false;$('compareRun').disabled=false;$('compareProgress').textContent=results.filter(x=>x.status==='ok').length+' успешно · '+results.filter(x=>x.status!=='ok').length+' ошибок'}}
 function renderAnalysisFileList(){const host=$('analysisFileList');host.innerHTML='';analysisFiles.forEach((f,i)=>{const row=document.createElement('div');row.className='memory-entry';const span=document.createElement('span');span.textContent=f.name+' · '+Math.round(f.size/1024)+' КБ';const del=document.createElement('button');del.textContent='×';del.onclick=()=>{analysisFiles.splice(i,1);renderAnalysisFileList()};row.append(span,del);host.append(row)})}
 async function readAnalysisFiles(list){
  const allowedText=['txt','md','json','csv','js','ts','py','html','css','xml','sql','gd','log'];
@@ -1515,7 +1515,7 @@ async function requestAnswer() {
     persistConversation();
   } catch (err) {
     currentWaiting?.remove(); currentWaiting = null;
-    addMessage('assistant', err?.message || 'Не удалось получить ответ от APInex.', { error: true });
+    addMessage('assistant', err?.message || 'Не удалось получить ответ от выбранной модели.', { error: true });
     persistConversation();
   } finally {
     busy = false; $('sendBtn').disabled = false; $('sendBtn').querySelector('span').textContent = 'Отправить'; $('prompt').focus();
