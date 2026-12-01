@@ -1045,6 +1045,7 @@ function renderAdminDashboard(data) {
   $('adminModelCount').textContent = formatAdminNumber((data.models || []).length) + ' модели';
   $('adminEventCount').textContent = formatAdminNumber(stats.requests_24h) + ' событий';
   renderAdminUsers(data.users || []);
+  renderAdminPrompts(data.prompts || []);
   renderAdminModels(data.models || []);
   renderAdminPromos(data.promos || []);
   renderAdminErrors(data.errors || []);
@@ -1067,6 +1068,28 @@ function renderAdminUsers(users) {
     const used = document.createElement('td'); used.textContent = formatAdminNumber(user.used_tokens);
     const state = document.createElement('td'); state.textContent = user.is_banned ? 'Отключён' : 'Активен';
     row.append(email, created, used, state); body.append(row);
+  });
+}
+function renderAdminPrompts(prompts) {
+  const host = $('adminPromptsList');
+  if (!host) return;
+  host.replaceChildren();
+  const query = ($('adminPromptSearch')?.value || '').trim().toLowerCase();
+  const visible = prompts.filter(item => !query || String(item.email || '').toLowerCase().includes(query) || String(item.prompt_text || '').toLowerCase().includes(query) || String(item.model || '').toLowerCase().includes(query));
+  if (!visible.length) {
+    const empty = document.createElement('div'); empty.className = 'admin-empty';
+    empty.textContent = query ? 'По этому запросу ничего не найдено.' : 'За последние 30 дней запросов пока нет.';
+    host.append(empty); return;
+  }
+  visible.forEach(item => {
+    const row = document.createElement('article'); row.className = 'admin-prompt-row';
+    const top = document.createElement('div'); top.className = 'admin-prompt-top';
+    const who = document.createElement('strong'); who.textContent = item.email || 'Неизвестный пользователь';
+    const time = document.createElement('time'); time.textContent = formatAdminDate(item.created_at);
+    top.append(who, time);
+    const prompt = document.createElement('p'); prompt.className = 'admin-prompt-text'; prompt.textContent = item.prompt_text || 'Текст не сохранён';
+    const meta = document.createElement('small'); meta.textContent = (getModelName(item.model) || item.model || 'Модель не указана') + ' · ' + (item.success ? 'Успешно' : 'Ошибка') + ' · HTTP ' + (item.status_code || '—');
+    row.append(top, prompt, meta); host.append(row);
   });
 }
 function renderAdminModels(models) {
@@ -1169,6 +1192,7 @@ async function testAdminModels() {
 }
 $('adminTestModels').addEventListener('click', testAdminModels);
 $('adminUserSearch').addEventListener('input',()=>renderAdminUsers(novaAdminDashboard?.users||[]));
+$('adminPromptSearch')?.addEventListener('input',()=>renderAdminPrompts(novaAdminDashboard?.prompts||[]));
 $('adminPromoForm').addEventListener('submit',async event=>{
   event.preventDefault();
   const button=$('adminPromoCreate');button.disabled=true;$('adminPromoStatus').textContent='Создаю промокод…';
