@@ -6,6 +6,9 @@ const supabaseClient = window.supabase?.createClient
     })
   : null;
 let authSession = null;
+let novaAdminCheckedUser = null;
+let novaAdminDashboard = null;
+let novaAdminRequestBusy = false;
 let authRecoveryMode = false;
 let novaQuota = null;
 
@@ -539,7 +542,16 @@ function updateAuthUI(session) {
   if (signedIn) {
     closeSettings();
     refreshQuota();
+    const userId = authSession?.user?.id || null;
+    if (userId && novaAdminCheckedUser !== userId) {
+      novaAdminCheckedUser = userId;
+      checkAdminAccess(userId).catch(error => console.warn('[NOVA] Admin access check failed:', error?.message || error));
+    }
   } else {
+    novaAdminCheckedUser = null;
+    novaAdminDashboard = null;
+    window.NOVA_ADMIN_ACCESS = false;
+    $('navAdmin').hidden = true;
     updateQuotaDisplay(null);
     openSettings();
   }
@@ -919,18 +931,19 @@ function updateSiteCodeCount() {
 }
 function setWorkspace(name) {
   if (busy && name !== activeWorkspace) { showToast('Дождись завершения текущей задачи', 'error'); return; }
-  const allowed = ['chat','codex','developer','research','compare','tools','agents','plugins'];
+  if (name === 'admin' && !window.NOVA_ADMIN_ACCESS) { showToast('Доступно только администратору NOVA AI.', 'error'); return; }
+  const allowed = ['chat','codex','developer','research','compare','tools','agents','plugins','admin'];
   activeWorkspace = allowed.includes(name) ? name : 'chat';
-  const map = { codex:'codexWorkspace', developer:'developerWorkspace', research:'researchWorkspace', compare:'compareWorkspace', tools:'toolsWorkspace', agents:'agentsWorkspace', plugins:'pluginsWorkspace' };
+  const map = { codex:'codexWorkspace', developer:'developerWorkspace', research:'researchWorkspace', compare:'compareWorkspace', tools:'toolsWorkspace', agents:'agentsWorkspace', plugins:'pluginsWorkspace', admin:'adminWorkspace' };
   const isChat = activeWorkspace === 'chat';
   $('conversation').hidden = !isChat;
   $('composerArea').hidden = !isChat;
   Object.entries(map).forEach(([key,id]) => { const node=$(id); if(node) node.hidden = activeWorkspace !== key; });
-  ['navChat','navCodex','navDeveloper','navResearch','navCompare','navTools','navAgents','navPlugins'].forEach(id => $(id)?.classList.remove('active'));
-  const nav = { chat:'navChat',codex:'navCodex',developer:'navDeveloper',research:'navResearch',compare:'navCompare',tools:'navTools',agents:'navAgents',plugins:'navPlugins' }[activeWorkspace];
+  ['navChat','navCodex','navDeveloper','navResearch','navCompare','navTools','navAgents','navPlugins','navAdmin'].forEach(id => $(id)?.classList.remove('active'));
+  const nav = { chat:'navChat',codex:'navCodex',developer:'navDeveloper',research:'navResearch',compare:'navCompare',tools:'navTools',agents:'navAgents',plugins:'navPlugins',admin:'navAdmin' }[activeWorkspace];
   if(nav) $(nav)?.classList.add('active');
-  $('workspaceEyebrow').textContent = ({chat:'ЛИЧНАЯ МАСТЕРСКАЯ',codex:'КОМАНДНОЕ РАБОЧЕЕ ПРОСТРАНСТВО',developer:'DEVELOPER STUDIO',research:'DEEP RESEARCH',compare:'MODEL LAB',tools:'PERSONAL AI SYSTEM',agents:'AGENT STUDIO',plugins:'PLUGIN MARKETPLACE'})[activeWorkspace];
-  $('chatTitle').textContent = ({chat:activeChatId?(conversations.find(c=>c.id===activeChatId)?.title||'Диалог'):'Новый диалог',codex:'NOVA CODEX',developer:'NOVA Developer Studio',research:'NOVA Deep Research',compare:'NOVA Model Lab',tools:'NOVA AI Tools',agents:'NOVA Agents',plugins:'NOVA Plugins'})[activeWorkspace];
+  $('workspaceEyebrow').textContent = ({chat:'ЛИЧНАЯ МАСТЕРСКАЯ',codex:'КОМАНДНОЕ РАБОЧЕЕ ПРОСТРАНСТВО',developer:'DEVELOPER STUDIO',research:'DEEP RESEARCH',compare:'MODEL LAB',tools:'PERSONAL AI SYSTEM',agents:'AGENT STUDIO',plugins:'PLUGIN MARKETPLACE',admin:'ADMIN CONTROL CENTER'})[activeWorkspace];
+  $('chatTitle').textContent = ({chat:activeChatId?(conversations.find(c=>c.id===activeChatId)?.title||'Диалог'):'Новый диалог',codex:'NOVA CODEX',developer:'NOVA Developer Studio',research:'NOVA Deep Research',compare:'NOVA Model Lab',tools:'NOVA AI Tools',agents:'NOVA Agents',plugins:'NOVA Plugins',admin:'NOVA Control Center'})[activeWorkspace];
   $('renameChat').hidden = !isChat;
   $('exportChat').hidden = !isChat;
   $('modelCurrentHint').textContent = activeWorkspace === 'codex' ? 'Финальная модель синтеза команды' : getModelMeta().tag;
@@ -941,6 +954,7 @@ function setWorkspace(name) {
   if (activeWorkspace === 'compare') $('comparePrompt')?.focus();
   if (activeWorkspace === 'agents') renderAgentWorkspace();
   if (activeWorkspace === 'plugins') renderPluginWorkspace();
+  if (activeWorkspace === 'admin') refreshAdminDashboard().catch(error => $('adminStatus').textContent = error.message || 'Не удалось загрузить панель.');
 }
 function localRead(k,d){try{return JSON.parse(localStorage.getItem(k)||'null')??d}catch{return d}}
 function localSave(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{showToast('Не удалось сохранить настройки','error');return false}}
@@ -951,6 +965,165 @@ function openAgentModal(){const s=$('agentModel');s.replaceChildren();MODEL_GUID
 function closeAgentModal(){$('agentCreateModal').classList.remove('show');$('agentCreateModal').setAttribute('aria-hidden','true')}
 function saveAgentProfile(){const name=$('agentName').value.trim(),role=$('agentRole').value.trim(),instructions=$('agentInstructions').value.trim();if(name.length<2||role.length<3||instructions.length<12){$('agentCreateStatus').textContent='Заполни имя, специализацию и инструкции (от 12 символов).';return}const list=customAgentList();if(list.length>=30){$('agentCreateStatus').textContent='Максимум 30 собственных агентов.';return}list.push({id:newId(),name,role,instructions,model:$('agentModel').value,icon:'✳'});if(localSave(NOVA_CUSTOM_AGENTS_KEY,list)){closeAgentModal();renderAgentWorkspace();showToast('Агент создан')}}
 function renderPluginWorkspace(){const grid=$('pluginGrid'),enabled=pluginSet();grid.replaceChildren();$('pluginEnabledCount').textContent=NOVA_PLUGIN_CATALOG.filter(p=>!p.external&&enabled.has(p.id)).length+' избранных инструментов';document.querySelectorAll('[data-plugin-filter]').forEach(b=>b.classList.toggle('active',b.dataset.pluginFilter===currentPluginFilter));NOVA_PLUGIN_CATALOG.filter(p=>currentPluginFilter==='all'||(currentPluginFilter==='external'?p.external:!p.external)).forEach(p=>{const card=document.createElement('article');card.className='plugin-card';const title=document.createElement('h3');title.textContent=p.icon+'  '+p.name;const desc=document.createElement('p');desc.textContent=p.description;card.append(title,desc);if(p.external){const note=document.createElement('small');note.textContent='Не подключён — требуется интеграция';card.append(note)}else{const label=document.createElement('label');label.className='plugin-toggle-label';const check=document.createElement('input');check.type='checkbox';check.checked=enabled.has(p.id);check.onchange=()=>{const next=pluginSet();check.checked?next.add(p.id):next.delete(p.id);localSave(NOVA_ENABLED_PLUGINS_KEY,[...next]);renderPluginWorkspace()};label.append(check,document.createTextNode(' В избранном'));const open=document.createElement('button');open.className='plugin-open';open.textContent='Открыть ↗';open.disabled=!enabled.has(p.id);open.onclick=()=>{setWorkspace(p.workspace);if(p.target)$(p.target)?.scrollIntoView({behavior:'smooth',block:'center'})};card.append(label,open)}grid.append(card)})}
+
+
+function formatAdminNumber(value) {
+  return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(Number(value) || 0);
+}
+function formatAdminDate(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
+}
+async function novaAdminRequest(action = 'overview', extra = {}) {
+  const token = await getAccessToken();
+  if (!token) throw new Error('Войди в NOVA AI.');
+  const { data, error } = await supabaseClient.functions.invoke('nova-admin', { body: { action, ...extra } });
+  if (error) {
+    let message = error.message || 'Ошибка панели администратора.';
+    let status = error.status || 0;
+    try {
+      if (error.context?.clone) {
+        const payload = await error.context.clone().json();
+        if (payload?.error) message = payload.error;
+        status = error.context.status || status;
+      }
+    } catch { /* use the SDK error */ }
+    const wrapped = new Error(message);
+    wrapped.status = status;
+    throw wrapped;
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+async function checkAdminAccess(userId) {
+  $('navAdmin').hidden = true;
+  try {
+    const result = await novaAdminRequest('overview');
+    if (authSession?.user?.id !== userId) return;
+    window.NOVA_ADMIN_ACCESS = true;
+    $('navAdmin').hidden = false;
+    novaAdminDashboard = result.dashboard || null;
+    renderAdminDashboard(novaAdminDashboard);
+  } catch (error) {
+    if (authSession?.user?.id !== userId) return;
+    window.NOVA_ADMIN_ACCESS = false;
+    $('navAdmin').hidden = true;
+    if (error.status !== 403) console.warn('[NOVA] Control Center is not available:', error.message);
+  }
+}
+function renderAdminDashboard(data) {
+  if (!data) return;
+  const stats = data.stats || {};
+  $('adminUsersTotal').textContent = formatAdminNumber(stats.users_total);
+  $('adminUsersActive').textContent = 'Активны за 30 дней: ' + formatAdminNumber(stats.users_active_30d);
+  $('adminTokensTotal').textContent = formatAdminNumber(stats.used_tokens_total);
+  $('adminUsageAccounts').textContent = 'Аккаунтов с балансом: ' + formatAdminNumber(stats.users_with_usage);
+  $('adminRequests24h').textContent = formatAdminNumber(stats.requests_24h);
+  $('adminSuccess24h').textContent = 'Успешно: ' + formatAdminNumber(stats.successful_24h);
+  $('adminErrors24h').textContent = formatAdminNumber(stats.errors_24h);
+  $('adminLatency24h').textContent = 'Среднее время: ' + (stats.avg_response_ms_24h ? formatAdminNumber(stats.avg_response_ms_24h) + ' мс' : 'нет данных');
+  $('adminPromoCount').textContent = formatAdminNumber(stats.promos_total) + ' кодов';
+  $('adminModelCount').textContent = formatAdminNumber((data.models || []).length) + ' модели';
+  $('adminEventCount').textContent = formatAdminNumber(stats.requests_24h) + ' событий';
+  renderAdminUsers(data.users || []);
+  renderAdminModels(data.models || []);
+  renderAdminPromos(data.promos || []);
+  renderAdminErrors(data.errors || []);
+  $('adminStatus').textContent = 'Данные обновлены: ' + formatAdminDate(data.generated_at) + ' · сервер подтвердил роль администратора.';
+}
+function renderAdminUsers(users) {
+  const body = $('adminUsersBody');
+  body.replaceChildren();
+  const search = $('adminUserSearch').value.trim().toLowerCase();
+  const visible = users.filter(user => String(user.email || '').toLowerCase().includes(search));
+  if (!visible.length) {
+    const row = document.createElement('tr'), cell = document.createElement('td');
+    cell.colSpan = 4; cell.textContent = search ? 'Ничего не найдено.' : 'Пользователей пока нет.';
+    row.append(cell); body.append(row); return;
+  }
+  visible.forEach(user => {
+    const row = document.createElement('tr');
+    const email = document.createElement('td'); email.textContent = user.email || '—';
+    const created = document.createElement('td'); created.textContent = formatAdminDate(user.created_at);
+    const used = document.createElement('td'); used.textContent = formatAdminNumber(user.used_tokens);
+    const state = document.createElement('td'); state.textContent = user.is_banned ? 'Отключён' : 'Активен';
+    row.append(email, created, used, state); body.append(row);
+  });
+}
+function renderAdminModels(models) {
+  const host = $('adminModelsList'); host.replaceChildren();
+  models.forEach(item => {
+    const row = document.createElement('div'); row.className = 'admin-model-row';
+    const info = document.createElement('div'); info.className = 'admin-model-info';
+    const name = document.createElement('strong'); name.textContent = getModelName(item.id);
+    const meta = document.createElement('small');
+    meta.textContent = item.checked
+      ? formatAdminNumber(item.requests_24h) + ' запросов · ' + formatAdminNumber(item.errors_24h) + ' ошибок · ' + (item.avg_ms_24h ? formatAdminNumber(item.avg_ms_24h) + ' мс' : 'время —')
+      : 'Модель включена в список, проверок за 24 часа пока нет';
+    info.append(name, meta);
+    const state = document.createElement('span'); state.className = 'admin-state ' + (item.status === 'responding' ? 'good' : item.status === 'errors' ? 'bad' : 'unknown');
+    state.textContent = item.status === 'responding' ? 'ОТВЕЧАЕТ' : item.status === 'errors' ? 'ОШИБКИ' : 'НЕТ ПРОВЕРОК';
+    row.append(info, state); host.append(row);
+  });
+}
+function renderAdminPromos(promos) {
+  const host = $('adminPromosList'); host.replaceChildren();
+  if (!promos.length) { const empty=document.createElement('div');empty.className='admin-empty';empty.textContent='Промокодов пока нет.';host.append(empty);return; }
+  promos.forEach(promo => {
+    const row=document.createElement('div');row.className='admin-promo-row';
+    const info=document.createElement('div');info.className='admin-promo-info';
+    const title=document.createElement('strong');title.textContent=promo.code;
+    const meta=document.createElement('small');meta.textContent=formatAdminNumber(promo.bonus_tokens)+' токенов · '+formatAdminNumber(promo.redeemed_count)+' / '+formatAdminNumber(promo.max_redemptions)+' активаций';
+    info.append(title,meta);
+    const action=document.createElement('button');action.type='button';action.textContent=promo.is_active?'Отключить':'Включить';
+    action.addEventListener('click',async()=>{action.disabled=true;try{await novaAdminRequest('toggle_promo',{code:promo.code,is_active:!promo.is_active});await refreshAdminDashboard();showToast('Статус промокода обновлён')}catch(error){showToast(error.message||'Не удалось изменить промокод','error')}finally{action.disabled=false}});
+    const state=document.createElement('span');state.className='admin-state '+(promo.is_active?'good':'unknown');state.textContent=promo.is_active?'АКТИВЕН':'ОТКЛЮЧЁН';
+    row.append(info,state,action);host.append(row);
+  });
+}
+function renderAdminErrors(errors) {
+  const host=$('adminErrorsList');host.replaceChildren();
+  if(!errors.length){const empty=document.createElement('div');empty.className='admin-empty';empty.textContent='За последние 24 часа ошибок не зарегистрировано.';host.append(empty);return;}
+  errors.forEach(event=>{
+    const row=document.createElement('div');row.className='admin-error-row';
+    const info=document.createElement('div');info.className='admin-error-info';
+    const title=document.createElement('strong');title.textContent=(event.feature||'backend').toUpperCase()+' · '+(event.model||'операция');
+    const meta=document.createElement('small');meta.textContent=(event.error_code||'provider_error')+' · HTTP '+(event.status_code||'—')+' · '+formatAdminNumber(event.duration_ms)+' мс';
+    info.append(title,meta);
+    const time=document.createElement('time');time.textContent=formatAdminDate(event.created_at);
+    row.append(info,time);host.append(row);
+  });
+}
+async function refreshAdminDashboard() {
+  if (!window.NOVA_ADMIN_ACCESS || novaAdminRequestBusy) return;
+  novaAdminRequestBusy=true;$('adminRefresh').disabled=true;$('adminStatus').textContent='Загружаю статистику с сервера…';
+  try {
+    const result=await novaAdminRequest('overview');
+    novaAdminDashboard=result.dashboard||null;
+    renderAdminDashboard(novaAdminDashboard);
+  } catch(error) {
+    $('adminStatus').textContent=error.message||'Не удалось обновить данные.';
+    if(error.status===403){window.NOVA_ADMIN_ACCESS=false;$('navAdmin').hidden=true;setWorkspace('chat')}
+  } finally {novaAdminRequestBusy=false;$('adminRefresh').disabled=false}
+}
+$('adminRefresh').addEventListener('click',refreshAdminDashboard);
+$('adminUserSearch').addEventListener('input',()=>renderAdminUsers(novaAdminDashboard?.users||[]));
+$('adminPromoForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const button=$('adminPromoCreate');button.disabled=true;$('adminPromoStatus').textContent='Создаю промокод…';
+  try {
+    const result=await novaAdminRequest('create_promo',{
+      code:$('adminPromoCode').value.trim().toUpperCase(),
+      bonus_tokens:Number($('adminPromoBonus').value),
+      max_redemptions:Number($('adminPromoMax').value)
+    });
+    $('adminPromoStatus').textContent='Промокод '+result.promo.code+' создан.';
+    $('adminPromoCode').value='';
+    await refreshAdminDashboard();
+  } catch(error) {$('adminPromoStatus').textContent=error.message||'Не удалось создать промокод.'}
+  finally {button.disabled=false}
+});
 
 function renderCodexTeamGrid(reset = false) {
   const grid = $('codexTeamGrid');
@@ -1380,6 +1553,7 @@ $('navCompare').addEventListener('click',()=>setWorkspace('compare'));
 $('navTools').addEventListener('click',()=>setWorkspace('tools'));
 $('navAgents').addEventListener('click',()=>setWorkspace('agents'));
 $('navPlugins').addEventListener('click',()=>setWorkspace('plugins'));
+$('navAdmin').addEventListener('click',()=>setWorkspace('admin'));
 $('agentCreateOpen').addEventListener('click',openAgentModal);
 $('agentCreateClose').addEventListener('click',closeAgentModal);
 $('agentCreateSave').addEventListener('click',saveAgentProfile);
