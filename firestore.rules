@@ -33,35 +33,65 @@ service cloud.firestore {
         allow create: if signedInAs(userId)
           && request.resource.data.ownerUid == request.auth.uid
           && request.resource.data.keys().hasOnly([
-            'ownerUid', 'title', 'messages', 'updatedAt',
-            'pinned', 'customTitle', 'serverUpdatedAt'
+            'ownerUid', 'title', 'updatedAt', 'pinned',
+            'customTitle', 'messageCount', 'serverUpdatedAt'
           ])
           && request.resource.data.title is string
           && request.resource.data.title.size() <= 120
-          && request.resource.data.messages is list
-          && request.resource.data.messages.size() <= 200
           && request.resource.data.updatedAt is number
           && request.resource.data.pinned is bool
           && request.resource.data.customTitle is bool
-          && request.resource.data.serverUpdatedAt == request.time
-        ;
+          && request.resource.data.messageCount is number
+          && request.resource.data.serverUpdatedAt == request.time;
 
         allow update: if signedInAs(userId)
           && request.resource.data.ownerUid == resource.data.ownerUid
           && request.resource.data.ownerUid == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['title', 'messages', 'updatedAt', 'pinned', 'customTitle', 'serverUpdatedAt'])
+            .hasOnly(['title', 'updatedAt', 'pinned', 'customTitle', 'messageCount', 'serverUpdatedAt'])
           && request.resource.data.title is string
           && request.resource.data.title.size() <= 120
-          && request.resource.data.messages is list
-          && request.resource.data.messages.size() <= 200
           && request.resource.data.updatedAt is number
           && request.resource.data.pinned is bool
           && request.resource.data.customTitle is bool
-          && request.resource.data.serverUpdatedAt == request.time
-        ;
+          && request.resource.data.messageCount is number
+          && request.resource.data.serverUpdatedAt == request.time;
 
         allow delete: if signedInAs(userId);
+
+        match /messages/{messageId} {
+          allow read: if signedInAs(userId);
+
+          allow create: if signedInAs(userId)
+            && request.resource.data.ownerUid == request.auth.uid
+            && request.resource.data.keys().hasOnly([
+              'ownerUid', 'index', 'role', 'content', 'displayContent', 'serverUpdatedAt'
+            ])
+            && request.resource.data.index is number
+            && request.resource.data.role in ['user', 'assistant', 'system']
+            && request.resource.data.content is string
+            && request.resource.data.content.size() <= 100000
+            && (!('displayContent' in request.resource.data)
+              || (request.resource.data.displayContent is string
+                && request.resource.data.displayContent.size() <= 100000))
+            && request.resource.data.serverUpdatedAt == request.time;
+
+          allow update: if signedInAs(userId)
+            && request.resource.data.ownerUid == resource.data.ownerUid
+            && request.resource.data.ownerUid == request.auth.uid
+            && request.resource.data.index == resource.data.index
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['role', 'content', 'displayContent', 'serverUpdatedAt'])
+            && request.resource.data.role in ['user', 'assistant', 'system']
+            && request.resource.data.content is string
+            && request.resource.data.content.size() <= 100000
+            && (!('displayContent' in request.resource.data)
+              || (request.resource.data.displayContent is string
+                && request.resource.data.displayContent.size() <= 100000))
+            && request.resource.data.serverUpdatedAt == request.time;
+
+          allow delete: if signedInAs(userId);
+        }
       }
     }
 
