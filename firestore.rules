@@ -1,11 +1,14 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{userId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
+    function signedInAs(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
 
-      allow create: if request.auth != null
-        && request.auth.uid == userId
+    match /users/{userId} {
+      allow read: if signedInAs(userId);
+
+      allow create: if signedInAs(userId)
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.keys().hasOnly([
@@ -15,8 +18,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
 
-      allow update: if request.auth != null
-        && request.auth.uid == userId
+      allow update: if signedInAs(userId)
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.email == resource.data.email
         && request.resource.data.diff(resource.data).affectedKeys()
@@ -24,10 +26,46 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
 
       allow delete: if false;
+
+      match /chats/{chatId} {
+        allow read: if signedInAs(userId);
+
+        allow create: if signedInAs(userId)
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.keys().hasOnly([
+            'ownerUid', 'title', 'messages', 'updatedAt',
+            'pinned', 'customTitle', 'serverUpdatedAt'
+          ])
+          && request.resource.data.title is string
+          && request.resource.data.title.size() <= 120
+          && request.resource.data.messages is list
+          && request.resource.data.messages.size() <= 200
+          && request.resource.data.updatedAt is number
+          && request.resource.data.pinned is bool
+          && request.resource.data.customTitle is bool
+          && request.resource.data.serverUpdatedAt == request.time
+          && request.resource.data.size() < 850000;
+
+        allow update: if signedInAs(userId)
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['title', 'messages', 'updatedAt', 'pinned', 'customTitle', 'serverUpdatedAt'])
+          && request.resource.data.title is string
+          && request.resource.data.title.size() <= 120
+          && request.resource.data.messages is list
+          && request.resource.data.messages.size() <= 200
+          && request.resource.data.updatedAt is number
+          && request.resource.data.pinned is bool
+          && request.resource.data.customTitle is bool
+          && request.resource.data.serverUpdatedAt == request.time
+          && request.resource.data.size() < 850000;
+
+        allow delete: if signedInAs(userId);
+      }
     }
 
-    // Chats and token balances will be enabled only after their migration
-    // and ownership rules are implemented and tested.
+    // Balances and promo codes are intentionally server-only.
     match /{document=**} {
       allow read, write: if false;
     }
