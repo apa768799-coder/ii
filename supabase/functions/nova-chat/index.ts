@@ -42,10 +42,20 @@ function json(data: unknown, status = 200) {
   });
 }
 
-function estimateInputTokens(messages: Array<{ role: string; content: string }>) {
-  const chars = messages.reduce((total, message) => total + message.content.length, 0);
-  // Conservative upper-bound estimate before the provider returns exact usage.
-  return chars;
+const MAX_INPUT_TEXT_CHARS = 100000;
+const MAX_IMAGES_PER_REQUEST = 3;
+const MAX_IMAGE_DATA_URI_CHARS = 7_100_000;
+const IMAGE_TOKEN_RESERVATION = 12000;
+
+function estimateInputTokens(messages: any[]) {
+  return messages.reduce((total, message) => {
+    if (typeof message.content === "string") return total + message.content.length;
+    return total + message.content.reduce((sum: number, part: any) => {
+      if (part.type === "text") return sum + part.text.length;
+      if (part.type === "image_url") return sum + IMAGE_TOKEN_RESERVATION;
+      return sum;
+    }, 0);
+  }, 0);
 }
 
 async function settleUsage(
@@ -117,26 +127,63 @@ Deno.serve(async (req: Request) => {
   if (!Array.isArray(messages) || messages.length === 0 || messages.length > 100) {
     return json({ error: "Invalid messages" }, 400);
   }
-  let totalCharacters = 0;
+  let totalImages = 0;
+  let totalTextCharacters = 0;
   for (const message of messages) {
-    if (
-      !message ||
-      !["system", "user", "assistant"].includes(message.role) ||
-      typeof message.content !== "string" ||
-      message.content.length > 100000
-    ) {
+    if (!message || !["system", "user", "assistant"].includes(message.role)) {
       return json({ error: "Invalid message format" }, 400);
     }
-    totalCharacters += message.content.length;
+
+    if (typeof message.content === "string") {
+      if (message.content.length > MAX_INPUT_TEXT_CHARS) {
+        return json({ error: "Сообщение слишком большое. Максимум 100 000 символов текста." }, 413);
+      }
+      totalTextCharacters += message.content.length;
+      continue;
+    }
+
+    if (!Array.isArray(message.content) || message.content.length === 0 || message.content.length > 8) {
+      return json({ error: "Invalid message content blocks" }, 400);
+    }
+
+    for (const part of message.content) {
+      if (!part || typeof part !== "object") return json({ error: "Invalid message content block" }, 400);
+      if (part.type === "text") {
+        if (typeof part.text !== "string" || part.text.length > MAX_INPUT_TEXT_CHARS) {
+          return json({ error: "Invalid text content block" }, 400);
+        }
+        totalTextCharacters += part.text.length;
+      } else if (part.type === "image_url") {
+        const imageUrl = part.image_url?.url;
+        if (
+          typeof imageUrl !== "string" ||
+          imageUrl.length > MAX_IMAGE_DATA_URI_CHARS ||
+          !/^data:image\\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(imageUrl)
+        ) {
+          return json({ error: "Изображение должно быть PNG, JPEG или WebP размером не более 5 МБ." }, 400);
+        }
+        totalImages++;
+        if (totalImages > MAX_IMAGES_PER_REQUEST) {
+          return json({ error: "За один запрос можно анализировать не более 3 изображений." }, 400);
+        }
+      } else {
+        return json({ error: "Unsupported message content block" }, 400);
+      }
+    }
   }
 
-  if (totalCharacters + MAX_OUTPUT_TOKENS > MONTHLY_LIMIT) {
+  if (totalTextCharacters > MAX_INPUT_TEXT_CHARS) {
+    return json({ error: "Общий текстовый контекст слишком большой. Максимум 100 000 символов." }, 413);
+  }
+
+  const estimatedInputTokens = estimateInputTokens(messages);
+  if (estimatedInputTokens + MAX_OUTPUT_TOKENS > MONTHLY_LIMIT) {
     return json({
       error: "Сообщение слишком большое для оставшегося лимита. Сократи контекст и попробуй снова.",
     }, 413);
   }
 
-  const reservedTokens = estimateInputTokens(messages) + MAX_OUTPUT_TOKENS;
+  const reservedTokens = estimatedInputTokens + MAX_OUTPUT_TOKENS;
   const { data: reservation, error: reserveError } = await admin.rpc("nova_usage_reserve", {
     p_user_id: authData.user.id,
     p_reserved_tokens: reservedTokens,
@@ -217,7 +264,7 @@ Deno.serve(async (req: Request) => {
     ? Math.max(0, Number(providerUsage.total_tokens))
     : Number.isFinite(Number(providerUsage.prompt_tokens)) || Number.isFinite(Number(providerUsage.completion_tokens))
       ? Math.max(0, Number(providerUsage.prompt_tokens || 0)) + Math.max(0, Number(providerUsage.completion_tokens || 0))
-      : estimateInputTokens(messages) + Math.ceil(String(result?.choices?.[0]?.message?.content || "").length / 2);
+      : estimatedInputTokens + Math.ceil(String(result?.choices?.[0]?.message?.content || "").length / 2);
 
   const quota = await settleUsage(
     admin,
