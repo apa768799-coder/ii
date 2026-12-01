@@ -70,10 +70,10 @@ service cloud.firestore {
             && request.resource.data.index is number
             && request.resource.data.role in ['user', 'assistant', 'system']
             && request.resource.data.content is string
-            && request.resource.data.content.size() <= 100000
+            && request.resource.data.content.size() <= 700000
             && (!('displayContent' in request.resource.data)
               || (request.resource.data.displayContent is string
-                && request.resource.data.displayContent.size() <= 100000))
+                && request.resource.data.displayContent.size() <= 300000))
             && request.resource.data.serverUpdatedAt == request.time;
 
           allow update: if signedInAs(userId)
@@ -84,10 +84,10 @@ service cloud.firestore {
               .hasOnly(['role', 'content', 'displayContent', 'serverUpdatedAt'])
             && request.resource.data.role in ['user', 'assistant', 'system']
             && request.resource.data.content is string
-            && request.resource.data.content.size() <= 100000
+            && request.resource.data.content.size() <= 700000
             && (!('displayContent' in request.resource.data)
               || (request.resource.data.displayContent is string
-                && request.resource.data.displayContent.size() <= 100000))
+                && request.resource.data.displayContent.size() <= 300000))
             && request.resource.data.serverUpdatedAt == request.time;
 
           allow delete: if signedInAs(userId);
