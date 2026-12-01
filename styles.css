@@ -1088,3 +1088,5 @@ html[data-theme="dark"] .admin-state.bad{background:#392323;color:#e5a0a0}
 html[data-theme="dark"] .admin-state.unknown{background:#2a302c;color:#b1bbb4}
 @media(max-width:1050px){.admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-content-grid{grid-template-columns:1fr}.admin-users-panel{order:0}}
 @media(max-width:650px){.admin-heading{flex-direction:column}.admin-heading-actions{width:100%;justify-content:space-between}.admin-stat-grid{gap:7px}.admin-stat-card{padding:11px}.admin-panel{padding:11px}.admin-panel>header{align-items:flex-start}.admin-page-foot{flex-direction:column}.admin-promo-fields{grid-template-columns:1fr}.admin-model-list,.admin-promo-list,.admin-errors-list{max-height:320px}}
+
+#navAdmin[hidden]{display:none!important}
