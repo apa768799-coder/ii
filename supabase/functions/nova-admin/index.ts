@@ -273,7 +273,7 @@ Deno.serve(async (req: Request) => {
     console.error("NOVA admin role lookup failed:", roleError.message);
     return json({ error: "Не удалось проверить права администратора." }, 500);
   }
-  if (!adminRow || !["owner", "junior"].includes(adminRow.role)) return json({ error: "Доступ запрещён: у аккаунта нет прав администратора." }, 403);
+  if (!adminRow || !["owner", "senior", "junior"].includes(adminRow.role)) return json({ error: "Доступ запрещён: у аккаунта нет прав администратора." }, 403);
   const actorRole = adminRow.role;
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "Некорректный JSON." }, 400); }
@@ -287,28 +287,39 @@ Deno.serve(async (req: Request) => {
       const ownerId = "4cfe34e9-c7dd-49d6-b961-d856081bc9da";
       if (!targetUserId || !/^[0-9a-f-]{36}$/i.test(targetUserId)) return json({ error: "Выбери пользователя." }, 400);
       if (targetUserId === ownerId) return json({ error: "Роль главного администратора защищена." }, 400);
-      if (targetRole === "junior") {
+      if (targetRole === "junior" || targetRole === "senior") {
         const { data: target, error: targetError } = await admin.auth.admin.getUserById(targetUserId);
         if (targetError || !target?.user) return json({ error: "Пользователь не найден." }, 404);
-        const { error } = await admin.from("nova_admin_users").upsert({ user_id: targetUserId, role: "junior", note: "Назначен главным администратором" }, { onConflict: "user_id" });
+        const roleNote = targetRole === "senior"
+          ? "Старший администратор: почти все функции панели, месячная квота 1 000 000 токенов"
+          : "Младший администратор: просмотр пользователей и истории запросов";
+        const { error } = await admin.from("nova_admin_users").upsert({ user_id: targetUserId, role: targetRole, note: roleNote }, { onConflict: "user_id" });
         if (error) throw error;
-        return json({ success: true, role: "junior" });
+        return json({ success: true, role: targetRole });
       }
       if (targetRole === "none") {
-        const { error } = await admin.from("nova_admin_users").delete().eq("user_id", targetUserId).eq("role", "junior");
+        const { data: existing, error: existingError } = await admin.from("nova_admin_users").select("role").eq("user_id", targetUserId).maybeSingle();
+        if (existingError) throw existingError;
+        if (existing?.role === "owner") return json({ error: "Нельзя снять или изменить роль владельца." }, 403);
+        const { error } = await admin.from("nova_admin_users").delete().eq("user_id", targetUserId).in("role", ["junior", "senior"]);
         if (error) throw error;
         return json({ success: true, role: "none" });
       }
-      return json({ error: "Можно выдать только роль младшего администратора или снять её." }, 400);
+      return json({ error: "Можно выдать младшего или старшего администратора либо снять роль." }, 400);
     }
-    if (actorRole !== "owner") return json({ error: "Это действие доступно только главному администратору." }, 403);
+    if (!["owner", "senior"].includes(actorRole)) return json({ error: "Это действие доступно старшему администратору и владельцу." }, 403);
     if (action === "test_models") return json({ success: true, test: await testAllModels(admin, authData.user.id) });
     if (action === "create_promo") {
       const code = typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
       const bonus = Number(body.bonus_tokens);
       const maximum = Number(body.max_redemptions);
       if (!/^[A-Z0-9_-]{4,32}$/.test(code)) return json({ error: "Код: 4–32 символа, только A–Z, цифры, дефис и подчёркивание." }, 400);
-      if (!Number.isSafeInteger(bonus) || bonus < 1 || bonus > 1000000000) return json({ error: "Бонус должен быть от 1 до 1 000 000 000 токенов." }, 400);
+      const maximumBonus = actorRole === "senior" ? 1000000 : 1000000000;
+      if (!Number.isSafeInteger(bonus) || bonus < 1 || bonus > maximumBonus) {
+        return json({ error: actorRole === "senior"
+          ? "Старший администратор может создавать промокоды с бонусом от 1 до 1 000 000 токенов."
+          : "Бонус должен быть от 1 до 1 000 000 000 токенов." }, 400);
+      }
       if (!Number.isSafeInteger(maximum) || maximum < 1 || maximum > 1000000) return json({ error: "Лимит активаций должен быть от 1 до 1 000 000." }, 400);
       const { data, error } = await admin.from("nova_promo_codes").insert({ code, bonus_tokens: bonus, max_redemptions: maximum, redeemed_count: 0, is_active: true }).select("code,bonus_tokens,max_redemptions,redeemed_count,is_active,created_at").single();
       if (error) return json({ error: error.code === "23505" ? "Такой промокод уже существует." : "Не удалось создать промокод." }, error.code === "23505" ? 409 : 500);
