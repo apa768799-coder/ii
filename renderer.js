@@ -269,7 +269,7 @@ function loadConversations() {
   renderHistory();
 }
 function sortChats(a, b) { return Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || (b.updatedAt || 0) - (a.updatedAt || 0); }
-function saveConversations(syncCloud = true) { localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations)); if (syncCloud && (novaFirebaseUser || window.NOVA_FIREBASE?.auth?.currentUser)) { const latest = conversations.slice(); latest.forEach(chat => writeFirebaseConversation(chat).catch(error => console.warn('[NOVA] Chat cloud sync deferred:', error?.message || error))); } }
+function saveConversations(syncCloud = true) { localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations)); if (syncCloud && (novaFirebaseUser || window.NOVA_FIREBASE?.auth?.currentUser)) { const active = conversations.find(chat => chat.id === activeChatId); if (active) writeFirebaseConversation(active).catch(error => console.warn('[NOVA] Chat cloud sync deferred:', error?.message || error)); } }
 function persistConversation() {
   if (!activeChatId || !history.length) return;
   let chat = conversations.find(c => c.id === activeChatId);
@@ -303,7 +303,7 @@ function createHistoryButton(chat) {
   pin.textContent = chat.pinned ? '★' : '☆';
   pin.title = chat.pinned ? 'Открепить диалог' : 'Закрепить диалог';
   pin.addEventListener('click', e => {
-    e.stopPropagation(); chat.pinned = !chat.pinned; conversations.sort(sortChats); saveConversations(); renderHistory($('historySearch').value);
+    e.stopPropagation(); chat.pinned = !chat.pinned; conversations.sort(sortChats); saveConversations(); if (novaFirebaseUser) writeFirebaseConversation(chat).catch(error => console.warn('[NOVA] Pin sync deferred:', error?.message || error)); renderHistory($('historySearch').value);
     showToast(chat.pinned ? 'Диалог закреплён' : 'Диалог откреплён');
   });
   const remove = document.createElement('button');
