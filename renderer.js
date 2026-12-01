@@ -518,11 +518,6 @@ async function ensureFirebaseProfile(user) {
 
 async function exchangeFirebaseSession(user) {
   if (!user || !user.email) throw new Error('В Firebase-аккаунте не найден email.');
-  if (!user.emailVerified) {
-    updateAuthUI(null);
-    $('authStatus').textContent = 'Подтверди email по ссылке из письма, затем нажми «Войти» ещё раз.';
-    return null;
-  }
   const idToken = await user.getIdToken(true);
   const response = await fetch(NOVA_SUPABASE_URL + '/functions/v1/nova-auth-bridge', {
     method: 'POST',
@@ -1404,11 +1399,6 @@ $('authSignIn').addEventListener('click', async () => {
   try {
     const { auth } = getFirebase();
     const result = await auth.signInWithEmailAndPassword(email, password);
-    if (!result.user.emailVerified) {
-      await result.user.sendEmailVerification();
-      $('authStatus').textContent = 'Почта ещё не подтверждена. Я отправил новое письмо — открой ссылку и затем войди снова.';
-      return;
-    }
     await exchangeFirebaseSession(result.user);
   } catch (error) {
     $('authStatus').textContent = authErrorMessage(error, 'Не удалось войти. Проверь email и пароль.');
@@ -1426,26 +1416,10 @@ $('authSignUp').addEventListener('click', async () => {
   try {
     const { auth } = getFirebase();
     const result = await auth.createUserWithEmailAndPassword(email, password);
-    await result.user.sendEmailVerification();
-    $('authStatus').textContent = 'Аккаунт создан. Проверь почту и подтверди адрес по ссылке. После подтверждения нажми «Войти».';
+    $('authStatus').textContent = 'Аккаунт создан. Вхожу в NOVA AI…';
+    await exchangeFirebaseSession(result.user);
   } catch (error) {
     $('authStatus').textContent = authErrorMessage(error, 'Не удалось создать аккаунт.');
-  } finally { button.disabled = false; }
-});
-
-$('authResendConfirmation').addEventListener('click', async () => {
-  const user = getFirebase().auth.currentUser;
-  if (!user) {
-    $('authStatus').textContent = 'Сначала войди с email и паролем — после этого можно отправить письмо повторно.';
-    return;
-  }
-  const button = $('authResendConfirmation');
-  button.disabled = true;
-  try {
-    await user.sendEmailVerification();
-    $('authStatus').textContent = 'Письмо подтверждения отправлено. Проверь входящие и папку «Спам».';
-  } catch (error) {
-    $('authStatus').textContent = authErrorMessage(error, 'Не удалось отправить письмо.');
   } finally { button.disabled = false; }
 });
 
