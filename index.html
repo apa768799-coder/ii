@@ -33,7 +33,7 @@
       <div><strong>Место для смелых идей</strong><p>Собирай мысли, проверяй решения и доводи проекты до результата.</p></div>
     </div>
     <div class="sidebar-footer">
-      <div class="provider-row"><span class="provider-mark">A</span><span class="provider-copy"><strong>APInex</strong><small id="sidebarKeyState">Вход не выполнен</small></span><span class="provider-indicator" id="providerIndicator"></span></div>
+      <div class="provider-row"><span class="provider-mark">N</span><span class="provider-copy"><strong>NOVA AI</strong><small id="sidebarKeyState">Вход не выполнен</small></span><span class="provider-indicator" id="providerIndicator"></span></div>
       <div class="nova-quota-card" id="novaQuotaCard" hidden>
         <div class="nova-quota-top"><span>ТВОЙ БАЛАНС</span><strong id="novaQuotaRemaining">—</strong></div>
         <div class="nova-quota-rail"><span id="novaQuotaFill"></span></div>
@@ -136,7 +136,7 @@
               <div class="codex-context-foot"><span>До 300 000 символов</span><span>Текст передаётся моделям как данные; код не запускается автоматически.</span></div>
             </div>
             <div class="codex-run-footer">
-              <div class="codex-run-explain"><span class="codex-run-shield">ⓘ</span><span><strong>До 25 запросов API</strong><small>24 профильных агента + один главный координатор. Расходуются квоты APInex.</small></span></div>
+              <div class="codex-run-explain"><span class="codex-run-shield">ⓘ</span><span><strong>До 25 запросов API</strong><small>24 профильных агента + один главный координатор. Расходуются квоты запросов.</small></span></div>
               <button id="codexRunBtn" class="codex-run-button" type="button"><span>Запустить команду агентов</span><b>↗</b></button>
             </div>
           </section>
@@ -159,7 +159,7 @@
           <header class="codex-result-header"><div><span class="codex-card-kicker">04 / РЕЗУЛЬТАТ</span><h2>Итоговый ответ CODEX</h2><p id="codexResultMeta">Ответы команды собраны и объединены.</p></div><div class="codex-result-actions"><button id="codexCopyResult" type="button">▢ Копировать</button><button id="codexSaveResult" type="button">↓ Скачать</button></div></header>
           <article class="codex-result-content" id="codexResultContent"></article>
         </section>
-        <div class="codex-page-foot"><span>NOVA CODEX / SPECIALIST AGENT SYSTEM</span><span>Работа моделей зависит от доступности и квот APInex</span></div>
+        <div class="codex-page-foot"><span>NOVA CODEX / SPECIALIST AGENT SYSTEM</span><span>Работа моделей зависит от доступности и квот провайдера</span></div>
       </div>
     </section>
 
@@ -196,7 +196,7 @@
           <section class="tool-card"><h2>Долговременная память</h2><p>Локальные заметки, которые NOVA сможет использовать в будущих запросах. Данные остаются в профиле приложения.</p><textarea id="memoryInput" rows="3" placeholder="Например: работаю над игрой на Godot 4, проект называется..."></textarea><div class="tool-actions"><button id="memorySave" class="dev-primary">Сохранить заметку</button><button id="memoryClear">Очистить память</button></div><div id="memoryList" class="memory-list"></div></section>
           <section class="tool-card"><h2>Анализ файлов</h2><p>PDF, DOCX, TXT, Markdown, код и изображения. Файл передаётся выбранной модели как вложение.</p><label class="file-drop">＋ Выбрать файлы<input id="analysisFiles" type="file" multiple accept=".pdf,.docx,.txt,.md,.json,.csv,.js,.ts,.py,.html,.css,.xml,.sql,.gd,.log,image/png,image/jpeg,image/webp" hidden></label><div id="analysisFileList" class="memory-list"></div><textarea id="analysisQuestion" rows="2" placeholder="Что нужно найти или объяснить в файлах?"></textarea><button id="analysisRun" class="dev-primary">Анализировать файлы ↗</button></section>
           <section class="tool-card"><h2>Голосовой помощник</h2><p>Распознавание речи и озвучивание ответов средствами браузера / Windows.</p><textarea id="voiceAssistantInput" rows="3" placeholder="Нажми «Начать диктовку» или напиши запрос голосовому помощнику..."></textarea><div class="tool-actions"><button id="voiceAssistantStart" class="dev-primary">🎙 Начать диктовку</button><button id="voiceAssistantAsk">Отправить в NOVA</button><button id="voiceAssistantSpeak">Озвучить последний ответ</button><button id="voiceAssistantStop">Остановить речь</button></div><div id="voiceAssistantStatus" class="tool-status">Готов к работе</div></section>
-          <section class="tool-card"><h2>Генерация изображений</h2><p>Укажи ID image-модели из каталога APInex. Доступность проверяется реальным запросом.</p><label for="imageModelId">ID МОДЕЛИ</label><input id="imageModelId" placeholder="Например, точный image model ID из APInex"><label for="imagePrompt">ОПИСАНИЕ ИЗОБРАЖЕНИЯ</label><textarea id="imagePrompt" rows="3" placeholder="Опиши сцену, стиль, композицию и детали..."></textarea><div class="tool-actions"><select id="imageSize"><option>1024x1024</option><option>1536x1024</option><option>1024x1536</option></select><button id="imageGenerate" class="dev-primary">Создать изображение ↗</button></div><div id="imageResult" class="image-result"></div></section>
+          <section class="tool-card"><h2>Генерация изображений</h2><p>Укажи ID модели генерации изображений. Доступность проверяется реальным запросом.</p><label for="imageModelId">ID МОДЕЛИ</label><input id="imageModelId" placeholder="Например, image model ID из каталога"><label for="imagePrompt">ОПИСАНИЕ ИЗОБРАЖЕНИЯ</label><textarea id="imagePrompt" rows="3" placeholder="Опиши сцену, стиль, композицию и детали..."></textarea><div class="tool-actions"><select id="imageSize"><option>1024x1024</option><option>1536x1024</option><option>1024x1536</option></select><button id="imageGenerate" class="dev-primary">Создать изображение ↗</button></div><div id="imageResult" class="image-result"></div></section>
           <section class="tool-card"><h2>NOVA COMMUNITY</h2><p>Публикуй идеи, делись промптами, показывай проекты и обсуждай работы других пользователей.</p><a class="dev-primary" href="community.html" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">Открыть сообщество ↗</a></section>
           <section class="tool-card"><h2>NOVA SUPPORT</h2><p>Создавай заявки, получай ответы команды и храни историю обращений в своём аккаунте.</p><a class="dev-primary" href="support.html" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">Открыть центр поддержки ↗</a></section>
           <section class="tool-card"><h2>Автоматизация задач</h2><p>Локальные сценарии, которые можно запускать вручную. Не выполняются в фоне и не обходят подтверждения.</p><label for="automationName">НАЗВАНИЕ СЦЕНАРИЯ</label><input id="automationName" placeholder="Например: проверить проект перед сборкой"><label for="automationCommand">КОМАНДА</label><input id="automationCommand" placeholder="npm run check"><div class="tool-actions"><button id="automationSave" class="dev-primary">Сохранить сценарий</button><button id="automationRun">Запустить выбранный</button></div><div id="automationList" class="memory-list"></div></section>
@@ -266,7 +266,7 @@
           <button class="prompt-card card-idea" data-prompt="Помоги превратить мою задумку в сильную идею и понятный план: что сделать, с чего начать и как улучшить результат."><span class="prompt-card-top"><span class="prompt-icon">✳</span><span class="card-index">03 / IMAGINE</span></span><span class="prompt-title">Развить идею</span><span class="prompt-description">Найти направление, увидеть возможности и начать действовать.</span><span class="prompt-arrow">↗</span></button>
           <button class="prompt-card card-file" data-site-mode="true" data-prompt="Изучи мой сайт, найди проблемы и предложи улучшения. Если возможно, сразу верни полный исправленный код с указанием, в какой файл его вставить."><span class="prompt-card-top"><span class="prompt-icon">⌘</span><span class="card-index">04 / WEBSITE</span></span><span class="prompt-title">Вставить код сайта</span><span class="prompt-description">Добавь HTML, CSS или JS — NOVA разберёт и подготовит исправленную версию.</span><span class="prompt-arrow">↗</span></button>
         </div>
-        <div class="home-footer"><span>POWERED BY APINEX</span><span class="footer-sep"></span><span>ТВОИ ИНСТРУМЕНТЫ. ТВОИ ПРАВИЛА.</span><span class="home-footer-right">NOVA / PERSONAL DESKTOP</span><a class="privacy-footer-link" href="privacy-policy.html" target="_blank" rel="noopener">Политика конфиденциальности</a> <a class="privacy-footer-link" href="public-offer.html" target="_blank" rel="noopener">Публичная оферта</a> <a class="privacy-footer-link support-footer-link" href="support.html" target="_blank" rel="noopener">Центр обращений</a> <a class="privacy-footer-link" href="community.html" target="_blank" rel="noopener">Сообщество NOVA</a> <a class="privacy-footer-link support-footer-link" href="https://t.me/s1plyit" target="_blank" rel="noopener">Telegram: @s1plyit</a> <a class="privacy-footer-link telegram-channel-link" href="https://t.me/NOVAI_AI" target="_blank" rel="noopener noreferrer">Канал NOVA AI</a></div>
+        <div class="home-footer"><span>POWERED BY NOVA AI</span><span class="footer-sep"></span><span>ТВОИ ИНСТРУМЕНТЫ. ТВОИ ПРАВИЛА.</span><span class="home-footer-right">NOVA / PERSONAL DESKTOP</span><a class="privacy-footer-link" href="privacy-policy.html" target="_blank" rel="noopener">Политика конфиденциальности</a> <a class="privacy-footer-link" href="public-offer.html" target="_blank" rel="noopener">Публичная оферта</a> <a class="privacy-footer-link support-footer-link" href="support.html" target="_blank" rel="noopener">Центр обращений</a> <a class="privacy-footer-link" href="community.html" target="_blank" rel="noopener">Сообщество NOVA</a> <a class="privacy-footer-link support-footer-link" href="https://t.me/s1plyit" target="_blank" rel="noopener">Telegram: @s1plyit</a> <a class="privacy-footer-link telegram-channel-link" href="https://t.me/NOVAI_AI" target="_blank" rel="noopener noreferrer">Канал NOVA AI</a></div>
       </div>
       <div id="messages" class="messages"></div>
     </section>
@@ -307,7 +307,7 @@
       <button type="button" class="active" data-model-filter="all">Все</button><button type="button" data-model-filter="code">Код и разработка</button><button type="button" data-model-filter="reasoning">Сложные задачи</button><button type="button" data-model-filter="writing">Текст и идеи</button><button type="button" data-model-filter="speed">Быстрые ответы</button>
     </div>
     <div class="model-list" id="modelList"></div>
-    <footer class="model-dialog-footer"><span class="model-footer-mark">✳</span><p><strong>Небольшая подсказка.</strong> Описания — ориентиры для выбора, а не независимый рейтинг. Реальное качество, доступность и лимиты зависят от APInex. Для важной задачи можно сравнить ответы двух моделей.</p></footer>
+    <footer class="model-dialog-footer"><span class="model-footer-mark">✳</span><p><strong>Небольшая подсказка.</strong> Описания — ориентиры для выбора, а не независимый рейтинг. Реальное качество, доступность и лимиты зависят от провайдера моделей. Для важной задачи можно сравнить ответы двух моделей.</p></footer>
   </section>
 </div>
 
@@ -353,7 +353,7 @@
       <div class="settings-actions"><button id="authSignOut" class="secondary-btn auth-signout" type="button">Выйти из аккаунта</button></div>
       <div class="auth-status" id="authAccountStatus" role="status">Сессия Supabase активна.</div>
     </div>
-    <div class="privacy-line"><span>●</span> APInex API-ключ хранится только на сервере</div>
+    <div class="privacy-line"><span>●</span> Секретные ключи хранятся только на сервере</div>
   </section>
 </div>
 
