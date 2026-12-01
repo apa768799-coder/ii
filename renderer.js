@@ -541,9 +541,9 @@ async function exchangeFirebaseSession(user) {
     type: 'magiclink'
   });
   if (error) throw error;
-  await ensureFirebaseProfile(user);
   novaFirebaseUser = user;
-  await syncFirebaseConversations();
+  try { await ensureFirebaseProfile(user); } catch (profileError) { console.warn('[NOVA] Firestore profile write is waiting for published rules:', profileError?.message || profileError); }
+  try { await syncFirebaseConversations(); } catch (syncError) { console.warn('[NOVA] Firestore chat sync is waiting for published rules:', syncError?.message || syncError); }
   updateAuthUI(data.session);
   closeSettings();
   showToast('Вход через Firebase выполнен');
@@ -576,7 +576,7 @@ async function syncFirebaseConversations() {
     const ref = collection.doc(String(chat.id));
     const cloudDoc = await ref.get();
     if (!cloudDoc.exists || Number(chat.updatedAt || 0) > Number(cloudDoc.data()?.updatedAt || 0)) {
-      await writeFirebaseConversation(chat);
+      try { await writeFirebaseConversation(chat); } catch (error) { console.warn('[NOVA] Chat upload deferred:', chat.id, error?.message || error); }
     }
   }
 }
