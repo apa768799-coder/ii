@@ -219,17 +219,23 @@
           <article class="admin-stat-card"><span>ОШИБКИ · 24 ЧАСА</span><strong id="adminErrors24h">—</strong><small id="adminLatency24h">Среднее время: —</small></article>
         </div>
         <div class="admin-content-grid">
-          <section class="admin-panel admin-users-panel">
+          <section class="admin-panel admin-users-panel" id="adminUsersPanel">
             <header><div><span class="admin-panel-kicker">01 / АККАУНТЫ</span><h2>Пользователи</h2></div><input id="adminUserSearch" type="search" placeholder="Поиск по email"></header>
             <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>EMAIL</th><th>РЕГИСТРАЦИЯ</th><th>ИСПОЛЬЗОВАНО</th><th>СТАТУС</th></tr></thead><tbody id="adminUsersBody"><tr><td colspan="4">Загрузка…</td></tr></tbody></table></div>
             <small class="admin-footnote">Показаны до 500 аккаунтов. Действия блокировки пока не включены.</small>
           </section>
-          <section class="admin-panel admin-models-panel">
+          <section class="admin-panel admin-roles-panel" id="adminRolesPanel" hidden>
+            <header><div><span class="admin-panel-kicker">01 / ACCESS CONTROL</span><h2>Управление ролями</h2></div><span class="admin-count">Только главный администратор</span></header>
+            <div class="admin-role-controls"><label>ПОЛЬЗОВАТЕЛЬ<select id="adminRoleUser"><option value="">Выбери зарегистрированный аккаунт</option></select></label><div class="admin-role-actions"><button id="adminGrantJunior" class="dev-primary" type="button">Выдать младшего админа</button><button id="adminRevokeJunior" type="button">Снять роль</button></div><div id="adminRoleStatus" class="admin-inline-status" role="status"></div></div>
+            <div id="adminRolesList" class="admin-roles-list"><div class="admin-empty">Назначенные администраторы появятся здесь.</div></div>
+            <small class="admin-footnote">Младший администратор видит список регистраций, вопросы пользователей и ответы NOVA. Он не может управлять ролями, промокодами, моделями или настройками.</small>
+          </section>
+          <section class="admin-panel admin-models-panel" id="adminModelsPanel">
             <header><div><span class="admin-panel-kicker">02 / AI ROUTING</span><h2>Доступность моделей</h2></div><div class="admin-heading-actions"><span class="admin-count" id="adminModelCount">24 модели</span><button id="adminTestModels" class="dev-primary" type="button">Проверить модели</button></div></header>
             <div id="adminModelsList" class="admin-model-list"><div class="admin-empty">Ожидаю данные…</div></div>
             <small class="admin-footnote">Проверка отправляет короткий запрос каждой модели. Временные сбои и ограничения провайдера не считаются подтверждённой поломкой.</small>
           </section>
-          <section class="admin-panel admin-promos-panel">
+          <section class="admin-panel admin-promos-panel" id="adminPromosPanel">
             <header><div><span class="admin-panel-kicker">03 / REWARDS</span><h2>Промокоды</h2></div><span class="admin-count" id="adminPromoCount">—</span></header>
             <form id="adminPromoForm" class="admin-promo-form">
               <label>КОД<input id="adminPromoCode" maxlength="32" placeholder="NOVA-START" required></label>
@@ -239,12 +245,12 @@
             </form>
             <div id="adminPromosList" class="admin-promo-list"><div class="admin-empty">Промокодов пока нет</div></div>
           </section>
-          <section class="admin-panel admin-prompts-panel">
+          <section class="admin-panel admin-prompts-panel" id="adminPromptsPanel">
             <header><div><span class="admin-panel-kicker">05 / USER ACTIVITY</span><h2>История запросов</h2></div><div class="admin-heading-actions"><span class="admin-count">30 дней · до 500</span><input id="adminPromptSearch" type="search" placeholder="Поиск по email или тексту"></div></header>
             <div id="adminPromptsList" class="admin-prompts-list"><div class="admin-empty">История запросов появится после новых сообщений.</div></div>
             <small class="admin-footnote">Показываются вопрос и ответ ИИ для каждого запроса. Содержимое доступно только администратору; изображения не сохраняются.</small>
           </section>
-          <section class="admin-panel admin-errors-panel">
+          <section class="admin-panel admin-errors-panel" id="adminErrorsPanel">
             <header><div><span class="admin-panel-kicker">04 / OBSERVABILITY</span><h2>Ошибки и события</h2></div><span class="admin-count" id="adminEventCount">24 часа</span></header>
             <div id="adminErrorsList" class="admin-errors-list"><div class="admin-empty">Пока нет событий</div></div>
           </section>
