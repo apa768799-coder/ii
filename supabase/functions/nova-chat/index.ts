@@ -6,7 +6,8 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const MONTHLY_LIMIT = 100000;
+const DEFAULT_MONTHLY_LIMIT = 100000;
+const SENIOR_MONTHLY_LIMIT = 1000000;
 const MAX_OUTPUT_TOKENS = 4096;
 const ALLOWED_MODELS = [
   "free/glm-5.3-flashx",
@@ -141,6 +142,16 @@ Deno.serve(async (req: Request) => {
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  const { data: roleRow, error: roleLookupError } = await admin
+    .from("nova_admin_users")
+    .select("role")
+    .eq("user_id", authData.user.id)
+    .maybeSingle();
+  if (roleLookupError) {
+    console.error("NOVA role lookup failed:", roleLookupError.message);
+    return json({ error: "Не удалось определить лимит токенов аккаунта." }, 500);
+  }
+  const monthlyLimit = roleRow?.role === "senior" ? SENIOR_MONTHLY_LIMIT : DEFAULT_MONTHLY_LIMIT;
 
   let body: any;
   try {
@@ -220,7 +231,7 @@ Deno.serve(async (req: Request) => {
   })();
 
   const estimatedInputTokens = estimateInputTokens(messages);
-  if (estimatedInputTokens + MAX_OUTPUT_TOKENS > MONTHLY_LIMIT) {
+  if (estimatedInputTokens + MAX_OUTPUT_TOKENS > monthlyLimit) {
     return json({
       error: "Сообщение слишком большое для оставшегося лимита. Сократи контекст и попробуй снова.",
     }, 413);
