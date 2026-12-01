@@ -1104,3 +1104,15 @@ html[data-theme="light"] .sidebar-admin-link:hover,html[data-theme="light"] .sid
 .admin-models-panel .admin-heading-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .admin-models-panel .admin-heading-actions .dev-primary{min-height:31px;padding:0 10px;font-size:9px}
 .admin-models-panel .admin-heading-actions .dev-primary:disabled{opacity:.55;cursor:wait}
+
+/* Admin prompt history */
+.admin-prompts-panel{grid-column:1/-1}
+.admin-prompts-panel header{align-items:center;flex-wrap:wrap}
+.admin-prompts-panel header input{width:min(280px,100%);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;font-size:9px}
+.admin-prompts-list{display:grid;gap:8px;max-height:620px;overflow:auto}
+.admin-prompt-row{min-width:0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.admin-prompt-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.admin-prompt-top strong{color:var(--text);font-size:10px;overflow-wrap:anywhere}
+.admin-prompt-top time,.admin-prompt-row>small{color:var(--muted);font-size:8px}
+.admin-prompt-text{margin:8px 0;color:var(--text);font-size:10px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.admin-prompt-row>small{display:block}
