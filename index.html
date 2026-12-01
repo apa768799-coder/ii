@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f6f9f7">
   <title>NOVA AI 2.0 — Developer Edition</title>
-  <link rel="stylesheet" href="styles.css?v=20261201-rolefix">
+  <link rel="stylesheet" href="styles.css?v=20261201-tokenplan">
 </head>
 <body>
 <div class="app-shell" id="appShell">
@@ -358,6 +358,13 @@
       <h2 id="signedInHeading">Аккаунт подключён</h2>
       <p class="settings-description">Ты вошёл в NOVA AI. Запросы отправляются через защищённую серверную функцию.</p>
       <div class="auth-account-card"><span class="auth-account-mark">✓</span><div><small>ТЕКУЩИЙ АККАУНТ</small><strong id="authAccountEmail"></strong></div></div>
+      <section class="token-plan-card" aria-labelledby="tokenPlanTitle">
+        <div class="token-plan-topline"><span class="token-plan-mark">✦</span><span class="token-plan-label">РАЗОВОЕ ПОПОЛНЕНИЕ</span><span class="token-plan-status">СКОРО</span></div>
+        <div class="token-plan-main"><div><h3 id="tokenPlanTitle">NOVA Million</h3><p>1 000 000 токенов на баланс</p></div><div class="token-plan-price">50 ₽</div></div>
+        <ul class="token-plan-benefits"><li>Единоразовая покупка</li><li>Без подписки и автосписаний</li><li>Токены начисляются после подтверждения оплаты</li></ul>
+        <button class="token-plan-buy" type="button" disabled aria-describedby="tokenPlanNotice">Оплата скоро будет доступна</button>
+        <p class="token-plan-notice" id="tokenPlanNotice">Платёжная система ещё не подключена. Тариф уже добавлен, покупка станет доступна после настройки оплаты.</p>
+      </section>
       <section class="promo-redeem-card" aria-labelledby="promoRedeemTitle">
         <div class="promo-redeem-heading"><span class="promo-redeem-icon">✳</span><div><strong id="promoRedeemTitle">Промокод</strong><small>Добавь бонусные токены к своему балансу</small></div></div>
         <div class="promo-redeem-controls"><input id="promoCodeInput" type="text" maxlength="40" placeholder="Введи промокод" autocomplete="off" spellcheck="false"><button id="promoRedeemBtn" type="button">Активировать</button></div>
@@ -456,6 +463,6 @@ window.NOVA_SUPABASE_CONFIG = {
 <script src="firebase-client.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.9.0/mammoth.browser.min.js"></script>
-<script src="renderer.js?v=20261201-rolefix"></script>
+<script src="renderer.js?v=20261201-tokenplan"></script>
 </body>
 </html>
