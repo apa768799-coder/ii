@@ -74,9 +74,14 @@ Deno.serve(async (req: Request) => {
     return json({ error: messages[reason] || "Не удалось активировать промокод." }, status);
   }
 
+  const creditedTokens = Number(data.bonus_tokens);
+  const formattedTokens = Number.isSafeInteger(creditedTokens) && creditedTokens >= 0
+    ? new Intl.NumberFormat("ru-RU").format(creditedTokens)
+    : "указанный бонус";
+
   return json({
     success: true,
-    message: "Промокод активирован! На аккаунт начислен 1 000 000 бонусных токенов.",
+    message: `Промокод активирован! На аккаунт начислено ${formattedTokens} бонусных токенов.`,
     quota: {
       limit_tokens: data.limit_tokens,
       used_tokens: data.used_tokens,
