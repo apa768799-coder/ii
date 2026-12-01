@@ -32,7 +32,7 @@ async function verifyFirebaseToken(idToken: string) {
   if (!response.ok) return null;
   const payload = await response.json();
   const user = payload?.users?.[0];
-  if (!user || user.disabled || user.emailVerified !== true) return null;
+  if (!user || user.disabled) return null;
   const email = typeof user.email === "string" ? user.email.trim().toLowerCase() : "";
   if (!user.localId || !email || !email.includes("@")) return null;
   const providers = Array.isArray(user.providerUserInfo) ? user.providerUserInfo : [];
@@ -41,6 +41,7 @@ async function verifyFirebaseToken(idToken: string) {
     email,
     displayName: typeof user.displayName === "string" ? user.displayName.slice(0, 120) : null,
     provider: String(providers[0]?.providerId || "password"),
+    emailVerified: user.emailVerified === true,
   };
 }
 
@@ -72,21 +73,38 @@ Deno.serve(async (req: Request) => {
     console.error("Firebase token verification failed:", error);
     return json({ error: "Не удалось проверить Firebase-сессию. Попробуй ещё раз." }, 502);
   }
-  if (!firebaseUser) return json({ error: "Подтверди email в Firebase и войди снова." }, 401);
+  if (!firebaseUser) return json({ error: "Firebase-сессия недействительна или аккаунт отключён. Войди снова." }, 401);
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
   try {
-    let matchingUser = null;
+    let linkedFirebaseUser = null;
+    let emailMatchedUser = null;
     for (let page = 1; page <= 100; page++) {
       const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
       if (error) throw error;
-      matchingUser = (data?.users || []).find(
-        (candidate) => candidate.email?.trim().toLowerCase() === firebaseUser.email,
-      ) || null;
-      if (matchingUser || !data?.users || data.users.length < 1000) break;
+      const users = data?.users || [];
+      linkedFirebaseUser = users.find(
+        (candidate) => candidate.user_metadata?.firebase_uid === firebaseUser.uid,
+      ) || linkedFirebaseUser;
+      if (!emailMatchedUser) {
+        emailMatchedUser = users.find(
+          (candidate) => candidate.email?.trim().toLowerCase() === firebaseUser.email,
+        ) || null;
+      }
+      if (linkedFirebaseUser || users.length < 1000) break;
+    }
+
+    let matchingUser = linkedFirebaseUser;
+    if (!matchingUser && emailMatchedUser) {
+      if (!firebaseUser.emailVerified) {
+        return json({
+          error: "Аккаунт с таким email уже существует. Для безопасного объединения сначала войди через Google или подтверди адрес в Firebase.",
+        }, 409);
+      }
+      matchingUser = emailMatchedUser;
     }
 
     if (matchingUser) {
@@ -94,11 +112,11 @@ Deno.serve(async (req: Request) => {
         ...(matchingUser.user_metadata || {}),
         firebase_uid: firebaseUser.uid,
         firebase_provider: firebaseUser.provider,
+        firebase_email_verified: firebaseUser.emailVerified,
       };
-      const { error } = await admin.auth.admin.updateUserById(matchingUser.id, {
-        email_confirm: true,
-        user_metadata: metadata,
-      });
+      const update = { user_metadata: metadata };
+      if (firebaseUser.emailVerified) update.email_confirm = true;
+      const { error } = await admin.auth.admin.updateUserById(matchingUser.id, update);
       if (error) throw error;
     } else {
       const randomPassword = `${crypto.randomUUID()}-${crypto.randomUUID()}-NOVA`;
@@ -109,6 +127,7 @@ Deno.serve(async (req: Request) => {
         user_metadata: {
           firebase_uid: firebaseUser.uid,
           firebase_provider: firebaseUser.provider,
+          firebase_email_verified: firebaseUser.emailVerified,
           display_name: firebaseUser.displayName,
         },
       });
