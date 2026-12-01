@@ -13,10 +13,13 @@ function json(data: unknown, status = 200) {
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 }
-async function settleUsage(admin: ReturnType<typeof createClient>, userId: string, periodStart: string, reservedTokens: number, actualTokens: number) {
+async function settleUsage(admin: ReturnType<typeof createClient>, userId: string, reservation: any, actualTokens: number) {
   const { data, error } = await admin.rpc("nova_usage_settle", {
-    p_user_id: userId, p_period_start: periodStart,
-    p_reserved_tokens: reservedTokens, p_actual_tokens: actualTokens,
+    p_user_id: userId,
+    p_period_start: reservation.period_start,
+    p_monthly_reserved_tokens: Number(reservation.monthly_reserved_tokens) || 0,
+    p_promo_reserved_tokens: Number(reservation.promo_reserved_tokens) || 0,
+    p_actual_tokens: actualTokens,
   });
   if (error) console.error("NOVA tools usage settlement failed:", error.message);
   return data || null;
@@ -132,7 +135,7 @@ Deno.serve(async (req: Request) => {
       signal: AbortSignal.timeout(action === "research" ? 125000 : 120000),
     });
   } catch (error) {
-    await settleUsage(admin, authData.user.id, reservation.period_start, reserveTokens, 0);
+    await settleUsage(admin, authData.user.id, reservation, 0);
     await recordAdminEvent(admin, authData.user.id, action, action === "image" ? String(body.model || "") : null, false, 502, Date.now() - requestStartedAt, "network_error");
     console.error("APInex tools transport failed:", error);
     return json({ error: "Не удалось связаться с APInex. Попробуй позже." }, 502);
@@ -140,12 +143,12 @@ Deno.serve(async (req: Request) => {
 
   let payload: any;
   try { payload = await upstream.json(); } catch {
-    await settleUsage(admin, authData.user.id, reservation.period_start, reserveTokens, 0);
+    await settleUsage(admin, authData.user.id, reservation, 0);
     await recordAdminEvent(admin, authData.user.id, action, action === "image" ? String(body.model || "") : null, false, 502, Date.now() - requestStartedAt, "invalid_provider_response");
     return json({ error: "APInex вернул некорректный ответ." }, 502);
   }
   if (!upstream.ok) {
-    await settleUsage(admin, authData.user.id, reservation.period_start, reserveTokens, 0);
+    await settleUsage(admin, authData.user.id, reservation, 0);
     await recordAdminEvent(admin, authData.user.id, action, action === "image" ? String(body.model || "") : null, false, upstream.status, Date.now() - requestStartedAt, "provider_error");
     console.error("APInex tool request failed:", action, upstream.status);
     return json({
@@ -159,7 +162,7 @@ Deno.serve(async (req: Request) => {
     const mime = (upstream.headers.get("content-type") || "").split(";")[0].toLowerCase();
     const output = payload?.output;
     if (mime !== "application/json" || typeof output?.content !== "string" || !Array.isArray(output?.sources)) {
-      await settleUsage(admin, authData.user.id, reservation.period_start, reserveTokens, 0);
+      await settleUsage(admin, authData.user.id, reservation, 0);
       return json({ error: "Ответ исследования не содержит текста и списка источников." }, 502);
     }
     const sources = output.sources.filter((source: any) => {
@@ -170,22 +173,22 @@ Deno.serve(async (req: Request) => {
       } catch { return false; }
     }).slice(0, 40);
     if (!sources.length) {
-      await settleUsage(admin, authData.user.id, reservation.period_start, reserveTokens, 0);
+      await settleUsage(admin, authData.user.id, reservation, 0);
       return json({ error: "Исследование не вернуло проверяемых ссылок на источники." }, 502);
     }
     const actual = Math.min(reserveTokens, estimateUsage(payload, reserveTokens));
-    const quota = await settleUsage(admin, authData.user.id, reservation.period_start, reserveTokens, actual);
+    const quota = await settleUsage(admin, authData.user.id, reservation, actual);
     await recordAdminEvent(admin, authData.user.id, "research", null, true, 200, Date.now() - requestStartedAt);
     return json({ content: output.content, sources, usage: payload.usage || null, nova_quota: quota });
   }
 
   const encoded = payload?.data?.[0]?.b64_json;
   if (typeof encoded !== "string" || encoded.length > 14_000_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
-    await settleUsage(admin, authData.user.id, reservation.period_start, reserveTokens, 0);
+    await settleUsage(admin, authData.user.id, reservation, 0);
     return json({ error: "Ответ не содержит допустимого изображения Base64." }, 502);
   }
   const format = ["png", "jpeg", "webp"].includes(payload.output_format) ? payload.output_format : "png";
-  const quota = await settleUsage(admin, authData.user.id, reservation.period_start, reserveTokens, estimateUsage(payload, reserveTokens));
+  const quota = await settleUsage(admin, authData.user.id, reservation, estimateUsage(payload, reserveTokens));
   await recordAdminEvent(admin, authData.user.id, "image", String(body.model || ""), true, 200, Date.now() - requestStartedAt);
   return json({ image: encoded, format, usage: payload.usage || null, nova_quota: quota });
 });
