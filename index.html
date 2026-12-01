@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f6f9f7">
   <title>NOVA AI 2.0 — Developer Edition</title>
-  <link rel="stylesheet" href="styles.css?v=20261201-plans">
+  <link rel="stylesheet" href="styles.css?v=20261201-senioradmin">
 </head>
 <body>
 <div class="app-shell" id="appShell">
@@ -235,9 +235,9 @@
         </div>
           <section class="admin-panel admin-roles-panel" id="adminRolesPanel" hidden>
             <header><div><span class="admin-panel-kicker">УПРАВЛЕНИЕ ДОСТУПОМ</span><h2>Выдача ролей администратора</h2></div><span class="admin-count">Только главный администратор</span></header>
-            <div class="admin-role-controls"><label>ПОЛЬЗОВАТЕЛЬ<select id="adminRoleUser"><option value="">Выбери зарегистрированный аккаунт</option></select></label><div class="admin-role-actions"><button id="adminGrantJunior" class="dev-primary" type="button">Выдать младшего админа</button><button id="adminRevokeJunior" type="button">Снять роль</button></div><div id="adminRoleStatus" class="admin-inline-status" role="status"></div></div>
+            <div class="admin-role-controls"><label>ПОЛЬЗОВАТЕЛЬ<select id="adminRoleUser"><option value="">Выбери зарегистрированный аккаунт</option></select></label><div class="admin-role-actions"><button id="adminGrantJunior" class="dev-primary" type="button">Выдать младшего админа</button><button id="adminGrantSenior" class="dev-primary" type="button">Выдать старшего админа</button><button id="adminRevokeJunior" type="button">Снять роль</button></div><div id="adminRoleStatus" class="admin-inline-status" role="status"></div></div>
             <div id="adminRolesList" class="admin-roles-list"><div class="admin-empty">Назначенные администраторы появятся здесь.</div></div>
-            <small class="admin-footnote">Младший администратор видит список регистраций, вопросы пользователей и ответы NOVA. Он не может управлять ролями, промокодами, моделями или настройками.</small>
+            <small class="admin-footnote">Младший администратор видит регистрации, вопросы и ответы NOVA. Старший администратор получает рабочую панель со статистикой, пользователями, историей, моделями, ошибками и промокодами; его месячная квота — 1 000 000 токенов, максимальный бонус одного создаваемого им промокода — 1 000 000 токенов. Управление ролями и владельцем остаётся только у владельца.</small>
           </section>
         <div class="admin-content-grid">
           <section class="admin-panel admin-users-panel" id="adminUsersPanel">
@@ -478,6 +478,6 @@ window.NOVA_SUPABASE_CONFIG = {
 <script src="firebase-client.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.9.0/mammoth.browser.min.js"></script>
-<script src="renderer.js?v=20261201-plans"></script>
+<script src="renderer.js?v=20261201-senioradmin"></script>
 </body>
 </html>
