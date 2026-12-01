@@ -136,7 +136,7 @@ async function dashboard(admin: ReturnType<typeof createClient>) {
     admin.from("nova_promo_codes").select("code,bonus_tokens,max_redemptions,redeemed_count,is_active,created_at").order("created_at", { ascending: false }).limit(200),
     admin.from("nova_promo_redemptions").select("id,user_id,code,bonus_tokens,redeemed_at").order("redeemed_at", { ascending: false }).limit(30),
     admin.from("nova_admin_events").select("feature,model,success,status_code,duration_ms,error_code,created_at").gte("created_at", dayAgo).order("created_at", { ascending: false }).limit(1000),
-    admin.from("nova_admin_events").select("actor_user_id,model,prompt_text,success,status_code,created_at").eq("feature", "chat").not("prompt_text", "is", null).gte("created_at", monthAgo).order("created_at", { ascending: false }).limit(500),
+    admin.from("nova_admin_events").select("actor_user_id,model,prompt_text,response_text,success,status_code,created_at").eq("feature", "chat").not("prompt_text", "is", null).gte("created_at", monthAgo).order("created_at", { ascending: false }).limit(500),
   ]);
   for (const result of [usageRes, promosRes, redemptionsRes, eventsRes, promptsRes]) {
     if (result.error) throw result.error;
@@ -148,6 +148,7 @@ async function dashboard(admin: ReturnType<typeof createClient>) {
     email: emailByUserId.get(row.actor_user_id) || "Аккаунт не найден",
     model: row.model,
     prompt_text: row.prompt_text,
+    response_text: row.response_text,
     success: row.success,
     status_code: row.status_code,
     created_at: row.created_at,
