@@ -557,10 +557,19 @@ async function syncFirebaseConversations() {
   const collection = db.collection('users').doc(user.uid).collection('chats');
   const snapshot = await collection.get();
   const cloud = [];
-  snapshot.forEach(doc => {
+  for (const doc of snapshot.docs) {
     const value = doc.data();
-    if (value && Array.isArray(value.messages)) cloud.push({ ...value, id: doc.id });
-  });
+    const messageSnapshot = await doc.ref.collection('messages').orderBy('index').get();
+    const messages = messageSnapshot.docs.map(messageDoc => {
+      const item = messageDoc.data();
+      return {
+        role: item.role,
+        content: item.content,
+        ...(item.displayContent ? { displayContent: item.displayContent } : {})
+      };
+    });
+    if (value) cloud.push({ ...value, id: doc.id, messages });
+  }
   const byId = new Map(conversations.map(chat => [chat.id, chat]));
   for (const chat of cloud) {
     const local = byId.get(chat.id);
@@ -571,11 +580,10 @@ async function syncFirebaseConversations() {
   conversations = conversations.slice(0, 60);
   saveConversations(false);
   renderHistory();
-  // Upload local-only chats. The local copy is retained even if a Firestore write fails.
+  // Upload local-only or newer chats. Full message history is stored as separate documents.
   for (const chat of conversations) {
-    const ref = collection.doc(String(chat.id));
-    const cloudDoc = await ref.get();
-    if (!cloudDoc.exists || Number(chat.updatedAt || 0) > Number(cloudDoc.data()?.updatedAt || 0)) {
+    const cloudChat = cloud.find(item => item.id === chat.id);
+    if (!cloudChat || Number(chat.updatedAt || 0) > Number(cloudChat.updatedAt || 0)) {
       try { await writeFirebaseConversation(chat); } catch (error) { console.warn('[NOVA] Chat upload deferred:', chat.id, error?.message || error); }
     }
   }
@@ -584,21 +592,57 @@ async function syncFirebaseConversations() {
 async function writeFirebaseConversation(chat) {
   const user = novaFirebaseUser || getFirebase().auth.currentUser;
   if (!user || !chat?.id || !Array.isArray(chat.messages)) return;
-  const safeMessages = chat.messages.slice(-200).map(message => ({
-    role: String(message.role || 'user').slice(0, 20),
-    content: String(message.content || '').slice(0, 20000),
-    ...(message.displayContent ? { displayContent: String(message.displayContent).slice(0, 20000) } : {})
-  }));
+  const { db } = getFirebase();
+  const chatRef = db.collection('users').doc(user.uid).collection('chats').doc(String(chat.id));
   const record = {
     ownerUid: user.uid,
     title: String(chat.title || 'Новый диалог').slice(0, 120),
-    messages: safeMessages,
     updatedAt: Number(chat.updatedAt || Date.now()),
     pinned: Boolean(chat.pinned),
     customTitle: Boolean(chat.customTitle),
+    messageCount: chat.messages.length,
     serverUpdatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
   };
-  await getFirebase().db.collection('users').doc(user.uid).collection('chats').doc(String(chat.id)).set(record, { merge: true });
+  await chatRef.set(record, { merge: true });
+
+  const messageCollection = chatRef.collection('messages');
+  const existing = await messageCollection.get();
+  const existingByIndex = new Map(existing.docs.map(doc => [Number(doc.data().index), doc]));
+  let batch = db.batch();
+  let operationCount = 0;
+  const flush = async () => {
+    if (!operationCount) return;
+    await batch.commit();
+    batch = db.batch();
+    operationCount = 0;
+  };
+
+  for (let index = 0; index < chat.messages.length; index++) {
+    const message = chat.messages[index] || {};
+    const data = {
+      ownerUid: user.uid,
+      index,
+      role: String(message.role || 'user').slice(0, 20),
+      content: String(message.content || ''),
+      serverUpdatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
+    };
+    if (message.displayContent) data.displayContent = String(message.displayContent);
+    const old = existingByIndex.get(index)?.data();
+    const unchanged = old && old.role === data.role && old.content === data.content
+      && (old.displayContent || '') === (data.displayContent || '');
+    if (!unchanged) {
+      batch.set(messageCollection.doc(String(index).padStart(8, '0')), data);
+      operationCount++;
+    }
+    existingByIndex.delete(index);
+    if (operationCount >= 400) await flush();
+  }
+  for (const stale of existingByIndex.values()) {
+    batch.delete(stale.ref);
+    operationCount++;
+    if (operationCount >= 400) await flush();
+  }
+  await flush();
 }
 
 async function handleFirebaseUser(user) {
