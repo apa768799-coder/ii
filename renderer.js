@@ -947,19 +947,19 @@ function updateSiteCodeCount() {
 function setWorkspace(name) {
   if (busy && name !== activeWorkspace) { showToast('Дождись завершения текущей задачи', 'error'); return; }
   if (name === 'admin' && !window.NOVA_ADMIN_ACCESS) { showToast('Доступно только администратору NOVA AI.', 'error'); return; }
-  const allowed = ['chat','codex','developer','research','compare','tools','agents','plugins','admin'];
+  const allowed = ['chat','codex','developer','research','compare','tools','agents','plugins','plans','admin'];
   activeWorkspace = allowed.includes(name) ? name : 'chat';
-  const map = { codex:'codexWorkspace', developer:'developerWorkspace', research:'researchWorkspace', compare:'compareWorkspace', tools:'toolsWorkspace', agents:'agentsWorkspace', plugins:'pluginsWorkspace', admin:'adminWorkspace' };
+  const map = { codex:'codexWorkspace', developer:'developerWorkspace', research:'researchWorkspace', compare:'compareWorkspace', tools:'toolsWorkspace', agents:'agentsWorkspace', plugins:'pluginsWorkspace', plans:'plansWorkspace', admin:'adminWorkspace' };
   const isChat = activeWorkspace === 'chat';
   $('conversation').hidden = !isChat;
   $('composerArea').hidden = !isChat;
   Object.entries(map).forEach(([key,id]) => { const node=$(id); if(node) node.hidden = activeWorkspace !== key; });
-  ['navChat','navCodex','navDeveloper','navResearch','navCompare','navTools','navAgents','navPlugins','navAdmin','sidebarAdminLink'].forEach(id => $(id)?.classList.remove('active'));
-  const nav = { chat:'navChat',codex:'navCodex',developer:'navDeveloper',research:'navResearch',compare:'navCompare',tools:'navTools',agents:'navAgents',plugins:'navPlugins',admin:'navAdmin' }[activeWorkspace];
+  ['navChat','navCodex','navDeveloper','navResearch','navCompare','navTools','navAgents','navPlugins','navPlans','navAdmin','sidebarAdminLink'].forEach(id => $(id)?.classList.remove('active'));
+  const nav = { chat:'navChat',codex:'navCodex',developer:'navDeveloper',research:'navResearch',compare:'navCompare',tools:'navTools',agents:'navAgents',plugins:'navPlugins',plans:'navPlans',admin:'navAdmin' }[activeWorkspace];
   if(nav) $(nav)?.classList.add('active');
   if (activeWorkspace === 'admin') $('sidebarAdminLink')?.classList.add('active');
-  $('workspaceEyebrow').textContent = ({chat:'ЛИЧНАЯ МАСТЕРСКАЯ',codex:'КОМАНДНОЕ РАБОЧЕЕ ПРОСТРАНСТВО',developer:'DEVELOPER STUDIO',research:'DEEP RESEARCH',compare:'MODEL LAB',tools:'PERSONAL AI SYSTEM',agents:'AGENT STUDIO',plugins:'PLUGIN MARKETPLACE',admin:'ADMIN CONTROL CENTER'})[activeWorkspace];
-  $('chatTitle').textContent = ({chat:activeChatId?(conversations.find(c=>c.id===activeChatId)?.title||'Диалог'):'Новый диалог',codex:'NOVA CODEX',developer:'NOVA Developer Studio',research:'NOVA Deep Research',compare:'NOVA Model Lab',tools:'NOVA AI Tools',agents:'NOVA Agents',plugins:'NOVA Plugins',admin:'NOVA Control Center'})[activeWorkspace];
+  $('workspaceEyebrow').textContent = ({chat:'ЛИЧНАЯ МАСТЕРСКАЯ',codex:'КОМАНДНОЕ РАБОЧЕЕ ПРОСТРАНСТВО',developer:'DEVELOPER STUDIO',research:'DEEP RESEARCH',compare:'MODEL LAB',tools:'PERSONAL AI SYSTEM',agents:'AGENT STUDIO',plugins:'PLUGIN MARKETPLACE',plans:'ТАРИФЫ И ПОПОЛНЕНИЕ',admin:'ADMIN CONTROL CENTER'})[activeWorkspace];
+  $('chatTitle').textContent = ({chat:activeChatId?(conversations.find(c=>c.id===activeChatId)?.title||'Диалог'):'Новый диалог',codex:'NOVA CODEX',developer:'NOVA Developer Studio',research:'NOVA Deep Research',compare:'NOVA Model Lab',tools:'NOVA AI Tools',agents:'NOVA Agents',plugins:'NOVA Plugins',plans:'Тарифы NOVA AI',admin:'NOVA Control Center'})[activeWorkspace];
   $('renameChat').hidden = !isChat;
   $('exportChat').hidden = !isChat;
   $('modelCurrentHint').textContent = activeWorkspace === 'codex' ? 'Финальная модель синтеза команды' : getModelMeta().tag;
@@ -1679,6 +1679,7 @@ $('navCompare').addEventListener('click',()=>setWorkspace('compare'));
 $('navTools').addEventListener('click',()=>setWorkspace('tools'));
 $('navAgents').addEventListener('click',()=>setWorkspace('agents'));
 $('navPlugins').addEventListener('click',()=>setWorkspace('plugins'));
+$('navPlans').addEventListener('click',()=>setWorkspace('plans'));
 $('navAdmin').addEventListener('click',()=>setWorkspace('admin'));
 $('sidebarAdminLink').addEventListener('click',()=>setWorkspace('admin'));
 $('agentCreateOpen').addEventListener('click',openAgentModal);
