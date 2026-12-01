@@ -56,6 +56,8 @@ const MODEL_KEY = 'nova-model-v4';
 const THEME_KEY = 'nova-theme-v1';
 let history = [];
 let conversations = [];
+let activeConversationScope = null;
+const CONVERSATION_LEGACY_OWNER_KEY = STORAGE_KEY + ':legacy-owner';
 let activeChatId = null;
 let attachments = [];
 let busy = false;
@@ -269,7 +271,65 @@ function loadConversations() {
   renderHistory();
 }
 function sortChats(a, b) { return Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || (b.updatedAt || 0) - (a.updatedAt || 0); }
-function saveConversations(syncCloud = true) { localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations)); if (syncCloud && (novaFirebaseUser || window.NOVA_FIREBASE?.auth?.currentUser)) { const active = conversations.find(chat => chat.id === activeChatId); if (active) writeFirebaseConversation(active).catch(error => console.warn('[NOVA] Chat cloud sync deferred:', error?.message || error)); } }
+function getConversationScopeKey(uid) { return `${STORAGE_KEY}:user:${encodeURIComponent(String(uid))}`; }
+function activateConversationScope(uid, email = '') {
+  const scope = String(uid || '').trim();
+  if (!scope) return;
+  if (activeConversationScope === scope) return;
+  if (activeConversationScope) {
+    try { localStorage.setItem(getConversationScopeKey(activeConversationScope), JSON.stringify(conversations)); } catch (error) { console.warn('[NOVA] Could not save previous local chat scope:', error?.message || error); }
+  }
+  const scopeKey = getConversationScopeKey(scope);
+  let scoped = safeParse(localStorage.getItem(scopeKey), null);
+  if (!Array.isArray(scoped)) {
+    const legacyOwner = localStorage.getItem(CONVERSATION_LEGACY_OWNER_KEY);
+    const previousEmail = String(authSession?.user?.email || '').trim().toLowerCase();
+    const nextEmail = String(email || '').trim().toLowerCase();
+    const mayClaimLegacy = !legacyOwner && (!previousEmail || !nextEmail || previousEmail === nextEmail);
+    scoped = mayClaimLegacy && Array.isArray(conversations) ? conversations : [];
+    try {
+      localStorage.setItem(scopeKey, JSON.stringify(scoped));
+      if (mayClaimLegacy) {
+        localStorage.setItem(CONVERSATION_LEGACY_OWNER_KEY, scope);
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    } catch (error) { console.warn('[NOVA] Could not initialise local chat scope:', error?.message || error); }
+  }
+  activeConversationScope = scope;
+  conversations = scoped.filter(chat => chat && Array.isArray(chat.messages) && chat.id).sort(sortChats).slice(0, 60);
+  activeChatId = null;
+  history = [];
+  attachments = [];
+  $('messages').replaceChildren();
+  $('welcome').style.display = 'block';
+  $('chatTitle').textContent = 'Новый диалог';
+  $('prompt').value = '';
+  renderAttachments();
+  renderHistory($('historySearch').value);
+}
+function deactivateConversationScope() {
+  if (activeConversationScope) {
+    try { localStorage.setItem(getConversationScopeKey(activeConversationScope), JSON.stringify(conversations)); } catch (error) { console.warn('[NOVA] Could not save local chats on sign-out:', error?.message || error); }
+  }
+  activeConversationScope = null;
+  conversations = [];
+  activeChatId = null;
+  history = [];
+  attachments = [];
+  $('messages').replaceChildren();
+  $('welcome').style.display = 'block';
+  $('chatTitle').textContent = 'Новый диалог';
+  renderAttachments();
+  renderHistory();
+}
+function saveConversations(syncCloud = true) {
+  const key = activeConversationScope ? getConversationScopeKey(activeConversationScope) : STORAGE_KEY;
+  localStorage.setItem(key, JSON.stringify(conversations));
+  if (syncCloud && (novaFirebaseUser || window.NOVA_FIREBASE?.auth?.currentUser)) {
+    const active = conversations.find(chat => chat.id === activeChatId);
+    if (active) writeFirebaseConversation(active).catch(error => console.warn('[NOVA] Chat cloud sync deferred:', error?.message || error));
+  }
+}
 function persistConversation() {
   if (!activeChatId || !history.length) return;
   let chat = conversations.find(c => c.id === activeChatId);
@@ -538,6 +598,7 @@ async function exchangeFirebaseSession(user) {
   });
   if (error) throw error;
   novaFirebaseUser = user;
+  activateConversationScope(user.uid, user.email || '');
   try { await ensureFirebaseProfile(user); } catch (profileError) { console.warn('[NOVA] Firestore profile write is waiting for published rules:', profileError?.message || profileError); }
   try { await syncFirebaseConversations(); } catch (syncError) { console.warn('[NOVA] Firestore chat sync is waiting for published rules:', syncError?.message || syncError); }
   updateAuthUI(data.session);
@@ -1483,7 +1544,7 @@ async function redeemNovaPromo() {
     $('promoCodeInput').value = '';
     updateQuotaDisplay(data.quota);
     $('promoRedeemStatus').textContent = data.message || 'Промокод успешно активирован.';
-    showToast('Начислен бонус: 1 000 000 токенов');
+    showToast(data.message || 'Промокод активирован');
   } catch (error) {
     $('promoRedeemStatus').textContent = error?.message || 'Не удалось активировать промокод.';
     showToast(error?.message || 'Ошибка промокода', 'error');
@@ -1505,6 +1566,7 @@ $('authSignOut').addEventListener('click', async () => {
     if (window.NOVA_FIREBASE?.auth?.currentUser) await window.NOVA_FIREBASE.auth.signOut();
     if (supabaseClient) await supabaseClient.auth.signOut();
     novaFirebaseUser = null;
+    deactivateConversationScope();
     updateAuthUI(null);
     $('authStatus').textContent = 'Ты вышел из аккаунта.';
   } catch (error) {
