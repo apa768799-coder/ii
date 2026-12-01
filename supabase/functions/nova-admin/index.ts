@@ -21,6 +21,100 @@ function safeNumber(value: unknown) {
   const number = Number(value);
   return Number.isFinite(number) ? number : 0;
 }
+async function runProviderModelTest(id: string, apiKey: string) {
+  const started = Date.now();
+  try {
+    const response = await fetch("https://api.apinex.bond/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` },
+      body: JSON.stringify({
+        model: id,
+        messages: [{ role: "user", content: "Reply with OK only." }],
+        temperature: 0,
+        max_tokens: 16,
+        stream: false,
+      }),
+      signal: AbortSignal.timeout(18000),
+    });
+    const payload = await response.json().catch(() => null);
+    const content = payload?.choices?.[0]?.message?.content;
+    const success = response.ok && typeof content === "string" && content.trim().length > 0;
+    const message = String(payload?.error?.message || payload?.error || payload?.message || "").slice(0, 500);
+    let errorCode: string | null = null;
+    let removable = false;
+    if (!success) {
+      if ([400, 404, 422].includes(response.status) && /model|not found|unsupported|invalid|does not exist/i.test(message)) {
+        errorCode = "model_unavailable";
+        removable = true;
+      } else if (response.status === 403 && /model|access|permission|available|disabled/i.test(message)) {
+        errorCode = "model_forbidden";
+        removable = true;
+      } else if (response.status === 401) errorCode = "provider_auth_error";
+      else if (response.status === 402) errorCode = "provider_balance";
+      else if (response.status === 429) errorCode = "rate_limited";
+      else if (response.status >= 500) errorCode = "provider_server_error";
+      else if (response.ok) errorCode = "invalid_provider_response";
+      else errorCode = "provider_error";
+    }
+    return {
+      id,
+      success,
+      status_code: response.status,
+      duration_ms: Date.now() - started,
+      error_code: errorCode,
+      removable,
+    };
+  } catch (error) {
+    return {
+      id,
+      success: false,
+      status_code: 0,
+      duration_ms: Date.now() - started,
+      error_code: error instanceof DOMException && error.name === "TimeoutError" ? "timeout" : "network_error",
+      removable: false,
+    };
+  }
+}
+
+async function testAllModels(admin: ReturnType<typeof createClient>, actorUserId: string) {
+  const apiKey = Deno.env.get("APINEX_API_KEY");
+  if (!apiKey) throw new Error("На сервере не настроен ключ провайдера моделей.");
+  const queue = [...MODELS];
+  const results: any[] = [];
+  const worker = async () => {
+    while (queue.length) {
+      const id = queue.shift();
+      if (!id) break;
+      results.push(await runProviderModelTest(id, apiKey));
+    }
+  };
+  await Promise.all(Array.from({ length: 4 }, () => worker()));
+  const workingCount = results.filter((item) => item.success).length;
+  // A shared provider outage/auth/balance issue must never cause every model to be removed.
+  const globalFailure = workingCount === 0;
+  for (const item of results) {
+    const { error } = await admin.from("nova_admin_events").insert({
+      actor_user_id: actorUserId,
+      feature: "model_check",
+      model: item.id,
+      success: item.success,
+      status_code: item.status_code,
+      duration_ms: item.duration_ms,
+      error_code: item.error_code,
+    });
+    if (error) console.error("NOVA model test event write failed:", error.message);
+  }
+  const removalCandidates = globalFailure ? [] : results.filter((item) => item.removable).map((item) => item.id);
+  return {
+    tested: results.length,
+    working: workingCount,
+    failed: results.length - workingCount,
+    global_failure: globalFailure,
+    removal_candidates: removalCandidates,
+    results: results.sort((a, b) => MODELS.indexOf(a.id) - MODELS.indexOf(b.id)),
+  };
+}
+
 async function loadUsers(admin: ReturnType<typeof createClient>) {
   const users: any[] = [];
   for (let page = 1; page <= 20; page++) {
@@ -67,7 +161,12 @@ async function dashboard(admin: ReturnType<typeof createClient>) {
     })
     .sort((a: any, b: any) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
   const totalUsed = usage.reduce((sum: number, row: any) => sum + safeNumber(row.used_tokens), 0);
-  const recentEvents = eventsRes.data || [];
+  const allRecentEvents = eventsRes.data || [];
+  const modelHealth = new Map<string, any>();
+  for (const event of allRecentEvents) {
+    if (event.feature === "model_check" && event.model && !modelHealth.has(event.model)) modelHealth.set(event.model, event);
+  }
+  const recentEvents = allRecentEvents.filter((event: any) => event.feature !== "model_check");
   const failedEvents = recentEvents.filter((event: any) => !event.success);
   const successfulEvents = recentEvents.filter((event: any) => event.success);
   const durations = recentEvents.map((event: any) => safeNumber(event.duration_ms)).filter((value: number) => value > 0);
@@ -82,14 +181,24 @@ async function dashboard(admin: ReturnType<typeof createClient>) {
   }
   const modelRows = MODELS.map((id) => {
     const row = modelStats.get(id);
+    const health = modelHealth.get(id);
+    const status = health
+      ? health.success ? "responding"
+        : ["model_unavailable", "model_forbidden"].includes(health.error_code) ? "unavailable"
+        : "check_failed"
+      : !row ? "not_tested" : row.errors === row.requests ? "errors" : "responding";
     return {
       id,
       configured: true,
-      checked: Boolean(row),
+      checked: Boolean(health || row),
       requests_24h: row?.requests || 0,
       errors_24h: row?.errors || 0,
-      avg_ms_24h: row?.requests ? Math.round((row.avg_ms || 0) / row.requests) : null,
-      status: !row ? "not_tested" : row.errors === row.requests ? "errors" : "responding",
+      avg_ms_24h: health ? safeNumber(health.duration_ms) : row?.requests ? Math.round((row.avg_ms || 0) / row.requests) : null,
+      status,
+      status_code: health?.status_code || null,
+      error_code: health?.error_code || null,
+      remove_suggested: Boolean(health && ["model_unavailable", "model_forbidden"].includes(health.error_code)),
+      last_checked_at: health?.created_at || null,
     };
   });
   const activeUsers = userRows.filter((user: any) => user.last_sign_in_at && new Date(user.last_sign_in_at).getTime() >= now - 30 * 24 * 60 * 60 * 1000).length;
@@ -144,6 +253,7 @@ Deno.serve(async (req: Request) => {
   const action = body?.action || "overview";
   try {
     if (action === "overview") return json({ success: true, dashboard: await dashboard(admin) });
+    if (action === "test_models") return json({ success: true, test: await testAllModels(admin, authData.user.id) });
     if (action === "create_promo") {
       const code = typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
       const bonus = Number(body.bonus_tokens);
