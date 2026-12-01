@@ -1,7 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const FIREBASE_PROJECT_ID = "nova-ai-b6481";
-const FIREBASE_API_KEY = "AIzaSyDDFEqBGwWRnQDOTqZtyF61-083bsrsoP4";
 const REDIRECT_URL = "https://apa768799-coder.github.io/ii/";
 const ALLOWED_ORIGIN = "https://apa768799-coder.github.io";
 const corsHeaders = {
@@ -19,9 +18,25 @@ function json(data: unknown, status = 200) {
 }
 
 // Firebase Identity Toolkit validates the signed ID token and returns its verified claims.
-async function verifyFirebaseToken(idToken: string) {
+async function verifyFirebaseToken(idToken: string, firebaseApiKey: string) {
+  const tokenParts = idToken.split(".");
+  if (tokenParts.length !== 3) throw new Error("Malformed Firebase ID token.");
+  const encodedPayload = tokenParts[1].replace(/-/g, "+").replace(/_/g, "/");
+  const paddedPayload = encodedPayload.padEnd(Math.ceil(encodedPayload.length / 4) * 4, "=");
+  const claims = JSON.parse(
+    new TextDecoder().decode(Uint8Array.from(atob(paddedPayload), (char) => char.charCodeAt(0))),
+  );
+  if (
+    claims?.iss !== `https://securetoken.google.com/${FIREBASE_PROJECT_ID}` ||
+    claims?.aud !== FIREBASE_PROJECT_ID ||
+    typeof claims?.sub !== "string" ||
+    !claims.sub
+  ) {
+    throw new Error("Firebase token belongs to a different project or has invalid claims.");
+  }
+
   const response = await fetch(
-    `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FIREBASE_API_KEY}`,
+    `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseApiKey)}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -39,7 +54,7 @@ async function verifyFirebaseToken(idToken: string) {
   const user = payload?.users?.[0];
   if (!user || user.disabled) return null;
   const email = typeof user.email === "string" ? user.email.trim().toLowerCase() : "";
-  if (!user.localId || !email || !email.includes("@")) return null;
+  if (!user.localId || user.localId !== claims.sub || !email || !email.includes("@")) return null;
   const providers = Array.isArray(user.providerUserInfo) ? user.providerUserInfo : [];
   return {
     uid: String(user.localId),
@@ -64,6 +79,14 @@ Deno.serve(async (req: Request) => {
   const idToken = (req.headers.get("Authorization") || "").match(/^Bearer\s+(\S+)$/i)?.[1];
   if (!idToken) return json({ error: "Firebase authentication required." }, 401);
 
+  const requestBody = await req.json().catch(() => ({}));
+  const firebaseApiKey = typeof requestBody?.firebaseApiKey === "string"
+    ? requestBody.firebaseApiKey.trim()
+    : "";
+  if (!/^AIza[A-Za-z0-9_-]{30,}$/.test(firebaseApiKey)) {
+    return json({ error: "Firebase client configuration is missing. Refresh the page and try again." }, 400);
+  }
+
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!supabaseUrl || !serviceRoleKey) {
@@ -73,7 +96,7 @@ Deno.serve(async (req: Request) => {
 
   let firebaseUser;
   try {
-    firebaseUser = await verifyFirebaseToken(idToken);
+    firebaseUser = await verifyFirebaseToken(idToken, firebaseApiKey);
   } catch (error) {
     console.error("Firebase token verification failed:", error);
     return json({ error: "Не удалось проверить Firebase-сессию. Попробуй ещё раз." }, 502);
