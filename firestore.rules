@@ -44,7 +44,7 @@ service cloud.firestore {
           && request.resource.data.pinned is bool
           && request.resource.data.customTitle is bool
           && request.resource.data.serverUpdatedAt == request.time
-          && request.resource.data.size() < 850000;
+;
 
         allow update: if signedInAs(userId)
           && request.resource.data.ownerUid == resource.data.ownerUid
@@ -59,7 +59,7 @@ service cloud.firestore {
           && request.resource.data.pinned is bool
           && request.resource.data.customTitle is bool
           && request.resource.data.serverUpdatedAt == request.time
-          && request.resource.data.size() < 850000;
+;
 
         allow delete: if signedInAs(userId);
       }
