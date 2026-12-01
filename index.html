@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f6f9f7">
   <title>NOVA AI 2.0 — Developer Edition</title>
-  <link rel="stylesheet" href="styles.css?v=20261201-promptlog2">
+  <link rel="stylesheet" href="styles.css?v=20261201-promptanswers">
 </head>
 <body>
 <div class="app-shell" id="appShell">
@@ -242,7 +242,7 @@
           <section class="admin-panel admin-prompts-panel">
             <header><div><span class="admin-panel-kicker">05 / USER ACTIVITY</span><h2>История запросов</h2></div><div class="admin-heading-actions"><span class="admin-count">30 дней · до 500</span><input id="adminPromptSearch" type="search" placeholder="Поиск по email или тексту"></div></header>
             <div id="adminPromptsList" class="admin-prompts-list"><div class="admin-empty">История запросов появится после новых сообщений.</div></div>
-            <small class="admin-footnote">Показывается последнее сообщение пользователя в каждом запросе. Содержимое доступно только администратору; изображения не сохраняются.</small>
+            <small class="admin-footnote">Показываются вопрос и ответ ИИ для каждого запроса. Содержимое доступно только администратору; изображения не сохраняются.</small>
           </section>
           <section class="admin-panel admin-errors-panel">
             <header><div><span class="admin-panel-kicker">04 / OBSERVABILITY</span><h2>Ошибки и события</h2></div><span class="admin-count" id="adminEventCount">24 часа</span></header>
@@ -449,6 +449,6 @@ window.NOVA_SUPABASE_CONFIG = {
 <script src="firebase-client.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.9.0/mammoth.browser.min.js"></script>
-<script src="renderer.js?v=20261201-promptlog"></script>
+<script src="renderer.js?v=20261201-promptanswers"></script>
 </body>
 </html>
