@@ -126,19 +126,20 @@ async function loadUsers(admin: ReturnType<typeof createClient>) {
   }
   return users;
 }
-async function dashboard(admin: ReturnType<typeof createClient>) {
+async function dashboard(admin: ReturnType<typeof createClient>, actorRole: string) {
   const now = Date.now();
   const dayAgo = new Date(now - 24 * 60 * 60 * 1000).toISOString();
   const monthAgo = new Date(now - 30 * 24 * 60 * 60 * 1000).toISOString();
-  const [users, usageRes, promosRes, redemptionsRes, eventsRes, promptsRes] = await Promise.all([
+  const [users, usageRes, promosRes, redemptionsRes, eventsRes, promptsRes, rolesRes] = await Promise.all([
     loadUsers(admin),
     admin.from("nova_token_usage").select("user_id,period_start,used_tokens,reserved_tokens,promo_tokens,reserved_promo_tokens,updated_at").order("updated_at", { ascending: false }).limit(2000),
     admin.from("nova_promo_codes").select("code,bonus_tokens,max_redemptions,redeemed_count,is_active,created_at").order("created_at", { ascending: false }).limit(200),
     admin.from("nova_promo_redemptions").select("id,user_id,code,bonus_tokens,redeemed_at").order("redeemed_at", { ascending: false }).limit(30),
     admin.from("nova_admin_events").select("feature,model,success,status_code,duration_ms,error_code,created_at").gte("created_at", dayAgo).order("created_at", { ascending: false }).limit(1000),
     admin.from("nova_admin_events").select("actor_user_id,model,prompt_text,response_text,success,status_code,created_at").eq("feature", "chat").not("prompt_text", "is", null).gte("created_at", monthAgo).order("created_at", { ascending: false }).limit(500),
+    admin.from("nova_admin_users").select("user_id,role,note,created_at").order("created_at", { ascending: true }),
   ]);
-  for (const result of [usageRes, promosRes, redemptionsRes, eventsRes, promptsRes]) {
+  for (const result of [usageRes, promosRes, redemptionsRes, eventsRes, promptsRes, rolesRes]) {
     if (result.error) throw result.error;
   }
   const usage = usageRes.data || [];
@@ -214,7 +215,9 @@ async function dashboard(admin: ReturnType<typeof createClient>) {
     };
   });
   const activeUsers = userRows.filter((user: any) => user.last_sign_in_at && new Date(user.last_sign_in_at).getTime() >= now - 30 * 24 * 60 * 60 * 1000).length;
-  return {
+  const admins = (rolesRes.data || []).map((row: any) => ({ user_id: row.user_id, role: row.role, email: emailByUserId.get(row.user_id) || "Аккаунт не найден", created_at: row.created_at }));
+  const fullDashboard = {
+    role: actorRole,
     generated_at: new Date(now).toISOString(),
     stats: {
       users_total: userRows.length,
@@ -233,7 +236,17 @@ async function dashboard(admin: ReturnType<typeof createClient>) {
     prompts,
     models: modelRows,
     errors: failedEvents.slice(0, 40),
+    admins,
   };
+  if (actorRole === "junior") {
+    return {
+      role: "junior", generated_at: fullDashboard.generated_at,
+      stats: { users_total: userRows.length },
+      users: userRows.slice(0, 500).map((user: any) => ({ id: user.id, email: user.email, created_at: user.created_at, last_sign_in_at: user.last_sign_in_at, is_banned: user.is_banned })),
+      prompts, models: [], promos: [], redemptions: [], errors: [], admins: [],
+    };
+  }
+  return fullDashboard;
 }
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -255,17 +268,40 @@ Deno.serve(async (req: Request) => {
   const { data: authData, error: authError } = await auth.auth.getUser(token);
   if (authError || !authData.user) return json({ error: "Сессия истекла. Войди снова." }, 401);
   const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: adminRow, error: roleError } = await admin.from("nova_admin_users").select("user_id").eq("user_id", authData.user.id).maybeSingle();
+  const { data: adminRow, error: roleError } = await admin.from("nova_admin_users").select("user_id,role").eq("user_id", authData.user.id).maybeSingle();
   if (roleError) {
     console.error("NOVA admin role lookup failed:", roleError.message);
     return json({ error: "Не удалось проверить права администратора." }, 500);
   }
-  if (!adminRow) return json({ error: "Доступ запрещён: у аккаунта нет прав администратора." }, 403);
+  if (!adminRow || !["owner", "junior"].includes(adminRow.role)) return json({ error: "Доступ запрещён: у аккаунта нет прав администратора." }, 403);
+  const actorRole = adminRow.role;
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "Некорректный JSON." }, 400); }
   const action = body?.action || "overview";
   try {
-    if (action === "overview") return json({ success: true, dashboard: await dashboard(admin) });
+    if (action === "overview") return json({ success: true, dashboard: await dashboard(admin, actorRole) });
+    if (action === "set_role") {
+      if (actorRole !== "owner") return json({ error: "Только главный администратор может выдавать роли." }, 403);
+      const targetUserId = typeof body.user_id === "string" ? body.user_id : "";
+      const targetRole = body.role;
+      const ownerId = "4cfe34e9-c7dd-49d6-b961-d856081bc9da";
+      if (!targetUserId || !/^[0-9a-f-]{36}$/i.test(targetUserId)) return json({ error: "Выбери пользователя." }, 400);
+      if (targetUserId === ownerId) return json({ error: "Роль главного администратора защищена." }, 400);
+      if (targetRole === "junior") {
+        const { data: target, error: targetError } = await admin.auth.admin.getUserById(targetUserId);
+        if (targetError || !target?.user) return json({ error: "Пользователь не найден." }, 404);
+        const { error } = await admin.from("nova_admin_users").upsert({ user_id: targetUserId, role: "junior", note: "Назначен главным администратором" }, { onConflict: "user_id" });
+        if (error) throw error;
+        return json({ success: true, role: "junior" });
+      }
+      if (targetRole === "none") {
+        const { error } = await admin.from("nova_admin_users").delete().eq("user_id", targetUserId).eq("role", "junior");
+        if (error) throw error;
+        return json({ success: true, role: "none" });
+      }
+      return json({ error: "Можно выдать только роль младшего администратора или снять её." }, 400);
+    }
+    if (actorRole !== "owner") return json({ error: "Это действие доступно только главному администратору." }, 403);
     if (action === "test_models") return json({ success: true, test: await testAllModels(admin, authData.user.id) });
     if (action === "create_promo") {
       const code = typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
