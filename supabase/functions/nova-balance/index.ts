@@ -6,7 +6,8 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const MONTHLY_LIMIT = 100000;
+const DEFAULT_MONTHLY_LIMIT = 100000;
+const SENIOR_MONTHLY_LIMIT = 1000000;
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -42,6 +43,16 @@ Deno.serve(async (req: Request) => {
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  const { data: roleRow, error: roleLookupError } = await admin
+    .from("nova_admin_users")
+    .select("role")
+    .eq("user_id", authData.user.id)
+    .maybeSingle();
+  if (roleLookupError) {
+    console.error("NOVA role lookup failed:", roleLookupError.message);
+    return json({ error: "Не удалось определить лимит токенов аккаунта." }, 500);
+  }
+  const monthlyLimit = roleRow?.role === "senior" ? SENIOR_MONTHLY_LIMIT : DEFAULT_MONTHLY_LIMIT;
 
   const now = new Date();
   const periodStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
@@ -100,11 +111,11 @@ Deno.serve(async (req: Request) => {
     reservedPromo = 0;
   }
 
-  const monthlyRemaining = Math.max(0, MONTHLY_LIMIT - used - reserved);
+  const monthlyRemaining = Math.max(0, monthlyLimit - used - reserved);
   const promoRemaining = Math.max(0, promoTokens - reservedPromo);
   return json({
     quota: {
-      limit_tokens: MONTHLY_LIMIT,
+      limit_tokens: monthlyLimit,
       used_tokens: used,
       reserved_tokens: reserved,
       promo_tokens: promoTokens,
