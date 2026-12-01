@@ -759,12 +759,25 @@ async function initializeFirebaseAuth() {
     await initializeSupabaseAuth();
     return;
   }
+
+  // Keep the Firebase account signed in across browser reloads.
+  try {
+    await firebase.auth.setPersistence(window.firebase.auth.Auth.Persistence.LOCAL);
+  } catch (error) {
+    console.warn('[NOVA] Could not set LOCAL Firebase auth persistence:', error?.message || error);
+  }
+
+  // Wait for Firebase to restore its saved session before deciding whether
+  // to show the sign-in screen or exchange the Firebase token with Supabase.
   const user = await new Promise(resolve => {
     let unsubscribe = null;
     unsubscribe = firebase.auth.onAuthStateChanged(value => {
       if (unsubscribe) unsubscribe();
       resolve(value || null);
-    }, () => resolve(null));
+    }, error => {
+      console.error('[NOVA] Firebase auth state restore failed:', error);
+      resolve(null);
+    });
   });
   if (user) {
     await handleFirebaseUser(user);
