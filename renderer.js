@@ -1564,5 +1564,5 @@ document.addEventListener('keydown', e => {
   const savedModel = localStorage.getItem(MODEL_KEY) || localStorage.getItem('nova-model-v3') || localStorage.getItem('nova-model');
   if (savedModel && [...$('modelSelect').options].some(o => o.value === savedModel)) model = savedModel;
   $('modelSelect').value = model; updateModelLabel(); updateModelDisplay(); loadConversations(); updateSiteCodeCount(); renderCodexTeamGrid(true); $('codexSynthesisName').textContent = getModelName(); setWorkspace('chat');renderNovaMemory();renderAutomations();if(window.nova.isDesktop){devTerminalUnsubscribe=window.nova.onTerminalData(event=>{if(devTerminalSession&&event.id!==devTerminalSession)return;if(!devTerminalSession)devTerminalSession=event.id;if(event.stream==='exit'){appendTerminal('Процесс завершён · код '+event.code,'muted');devTerminalSession=null;$('devTerminalStop').disabled=true}else appendTerminal(event.data,event.stream)})}
-  await initializeSupabaseAuth();
+  await initializeFirebaseAuth();
 })();
