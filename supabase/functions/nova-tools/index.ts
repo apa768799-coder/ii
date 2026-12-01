@@ -21,6 +21,32 @@ async function settleUsage(admin: ReturnType<typeof createClient>, userId: strin
   if (error) console.error("NOVA tools usage settlement failed:", error.message);
   return data || null;
 }
+async function recordAdminEvent(
+  admin: ReturnType<typeof createClient>,
+  userId: string,
+  feature: string,
+  model: string | null,
+  success: boolean,
+  statusCode: number,
+  durationMs: number,
+  errorCode: string | null = null,
+) {
+  try {
+    const { error } = await admin.from("nova_admin_events").insert({
+      actor_user_id: userId,
+      feature,
+      model,
+      success,
+      status_code: statusCode,
+      duration_ms: Math.max(0, Math.round(durationMs)),
+      error_code: errorCode,
+    });
+    if (error) console.error("NOVA admin event write failed:", error.message);
+  } catch (error) {
+    console.error("NOVA admin event write failed:", error);
+  }
+}
+
 function estimateUsage(payload: any, fallback: number) {
   const usage = payload?.usage;
   const total = Number(usage?.total_tokens ?? usage?.totalTokens);
@@ -96,6 +122,7 @@ Deno.serve(async (req: Request) => {
     quota: reservation,
   }, 429);
 
+  const requestStartedAt = Date.now();
   let upstream: Response;
   try {
     upstream = await fetch(endpoint, {
@@ -106,6 +133,7 @@ Deno.serve(async (req: Request) => {
     });
   } catch (error) {
     await settleUsage(admin, authData.user.id, reservation.period_start, reserveTokens, 0);
+    await recordAdminEvent(admin, authData.user.id, action, action === "image" ? String(body.model || "") : null, false, 502, Date.now() - requestStartedAt, "network_error");
     console.error("APInex tools transport failed:", error);
     return json({ error: "Не удалось связаться с APInex. Попробуй позже." }, 502);
   }
@@ -113,10 +141,12 @@ Deno.serve(async (req: Request) => {
   let payload: any;
   try { payload = await upstream.json(); } catch {
     await settleUsage(admin, authData.user.id, reservation.period_start, reserveTokens, 0);
+    await recordAdminEvent(admin, authData.user.id, action, action === "image" ? String(body.model || "") : null, false, 502, Date.now() - requestStartedAt, "invalid_provider_response");
     return json({ error: "APInex вернул некорректный ответ." }, 502);
   }
   if (!upstream.ok) {
     await settleUsage(admin, authData.user.id, reservation.period_start, reserveTokens, 0);
+    await recordAdminEvent(admin, authData.user.id, action, action === "image" ? String(body.model || "") : null, false, upstream.status, Date.now() - requestStartedAt, "provider_error");
     console.error("APInex tool request failed:", action, upstream.status);
     return json({
       error: upstream.status === 429 ? "Лимит APInex исчерпан. Попробуй позже." :
@@ -145,6 +175,7 @@ Deno.serve(async (req: Request) => {
     }
     const actual = Math.min(reserveTokens, estimateUsage(payload, reserveTokens));
     const quota = await settleUsage(admin, authData.user.id, reservation.period_start, reserveTokens, actual);
+    await recordAdminEvent(admin, authData.user.id, "research", null, true, 200, Date.now() - requestStartedAt);
     return json({ content: output.content, sources, usage: payload.usage || null, nova_quota: quota });
   }
 
@@ -155,5 +186,6 @@ Deno.serve(async (req: Request) => {
   }
   const format = ["png", "jpeg", "webp"].includes(payload.output_format) ? payload.output_format : "png";
   const quota = await settleUsage(admin, authData.user.id, reservation.period_start, reserveTokens, estimateUsage(payload, reserveTokens));
+  await recordAdminEvent(admin, authData.user.id, "image", String(body.model || ""), true, 200, Date.now() - requestStartedAt);
   return json({ image: encoded, format, usage: payload.usage || null, nova_quota: quota });
 });
