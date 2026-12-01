@@ -269,7 +269,7 @@ function loadConversations() {
   renderHistory();
 }
 function sortChats(a, b) { return Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || (b.updatedAt || 0) - (a.updatedAt || 0); }
-function saveConversations() { localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations)); }
+function saveConversations(syncCloud = true) { localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations)); if (syncCloud && (novaFirebaseUser || window.NOVA_FIREBASE?.auth?.currentUser)) { const latest = conversations.slice(); latest.forEach(chat => writeFirebaseConversation(chat).catch(error => console.warn('[NOVA] Chat cloud sync deferred:', error?.message || error))); } }
 function persistConversation() {
   if (!activeChatId || !history.length) return;
   let chat = conversations.find(c => c.id === activeChatId);
@@ -483,6 +483,163 @@ function updateAuthUI(session) {
     openSettings();
   }
 }
+let novaFirebaseUser = null;
+let novaFirebaseAuthBusy = false;
+const NOVA_SUPABASE_URL = (window.NOVA_SUPABASE_CONFIG || {}).url || 'https://nagsldislvndtloinxfy.supabase.co';
+const NOVA_SUPABASE_PUBLIC_KEY = (window.NOVA_SUPABASE_CONFIG || {}).publishableKey || '';
+
+function getFirebase() {
+  const instance = window.NOVA_FIREBASE;
+  if (!instance?.ready || !instance.auth || !instance.db) {
+    throw new Error('Firebase пока не готов. Обнови страницу и попробуй снова.');
+  }
+  return instance;
+}
+
+async function ensureFirebaseProfile(user) {
+  const { db } = getFirebase();
+  const ref = db.collection('users').doc(user.uid);
+  const existing = await ref.get();
+  const profile = {
+    uid: user.uid,
+    email: user.email || '',
+    displayName: user.displayName || '',
+    photoURL: user.photoURL || '',
+    provider: user.providerData?.[0]?.providerId || 'password',
+    updatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
+  };
+  if (!existing.exists) {
+    profile.createdAt = window.firebase.firestore.FieldValue.serverTimestamp();
+    profile.schemaVersion = 1;
+  }
+  await ref.set(profile, { merge: true });
+}
+
+async function exchangeFirebaseSession(user) {
+  if (!user || !user.email) throw new Error('В Firebase-аккаунте не найден email.');
+  if (!user.emailVerified) {
+    updateAuthUI(null);
+    $('authStatus').textContent = 'Подтверди email по ссылке из письма, затем нажми «Войти» ещё раз.';
+    return null;
+  }
+  const idToken = await user.getIdToken(true);
+  const response = await fetch(NOVA_SUPABASE_URL + '/functions/v1/nova-auth-bridge', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + idToken,
+      'apikey': NOVA_SUPABASE_PUBLIC_KEY,
+      'Content-Type': 'application/json'
+    },
+    body: '{}'
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || !payload.token_hash) {
+    throw new Error(payload.error || 'Не удалось подключить аккаунт к серверу NOVA AI.');
+  }
+  const { data, error } = await supabaseClient.auth.verifyOtp({
+    token_hash: payload.token_hash,
+    type: 'magiclink'
+  });
+  if (error) throw error;
+  await ensureFirebaseProfile(user);
+  novaFirebaseUser = user;
+  await syncFirebaseConversations();
+  updateAuthUI(data.session);
+  closeSettings();
+  showToast('Вход через Firebase выполнен');
+  return data.session;
+}
+
+async function syncFirebaseConversations() {
+  const user = novaFirebaseUser || getFirebase().auth.currentUser;
+  if (!user) return;
+  const { db } = getFirebase();
+  const collection = db.collection('users').doc(user.uid).collection('chats');
+  const snapshot = await collection.get();
+  const cloud = [];
+  snapshot.forEach(doc => {
+    const value = doc.data();
+    if (value && Array.isArray(value.messages)) cloud.push({ ...value, id: doc.id });
+  });
+  const byId = new Map(conversations.map(chat => [chat.id, chat]));
+  for (const chat of cloud) {
+    const local = byId.get(chat.id);
+    if (!local || Number(chat.updatedAt || 0) > Number(local.updatedAt || 0)) byId.set(chat.id, chat);
+  }
+  conversations = [...byId.values()].filter(chat => chat && Array.isArray(chat.messages) && chat.id);
+  conversations.sort(sortChats);
+  conversations = conversations.slice(0, 60);
+  saveConversations(false);
+  renderHistory();
+  // Upload local-only chats. The local copy is retained even if a Firestore write fails.
+  for (const chat of conversations) {
+    const ref = collection.doc(String(chat.id));
+    const cloudDoc = await ref.get();
+    if (!cloudDoc.exists || Number(chat.updatedAt || 0) > Number(cloudDoc.data()?.updatedAt || 0)) {
+      await writeFirebaseConversation(chat);
+    }
+  }
+}
+
+async function writeFirebaseConversation(chat) {
+  const user = novaFirebaseUser || getFirebase().auth.currentUser;
+  if (!user || !chat?.id || !Array.isArray(chat.messages)) return;
+  const safeMessages = chat.messages.slice(-200).map(message => ({
+    role: String(message.role || 'user').slice(0, 20),
+    content: String(message.content || '').slice(0, 20000),
+    ...(message.displayContent ? { displayContent: String(message.displayContent).slice(0, 20000) } : {})
+  }));
+  const record = {
+    ownerUid: user.uid,
+    title: String(chat.title || 'Новый диалог').slice(0, 120),
+    messages: safeMessages,
+    updatedAt: Number(chat.updatedAt || Date.now()),
+    pinned: Boolean(chat.pinned),
+    customTitle: Boolean(chat.customTitle),
+    serverUpdatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
+  };
+  await getFirebase().db.collection('users').doc(user.uid).collection('chats').doc(String(chat.id)).set(record, { merge: true });
+}
+
+async function handleFirebaseUser(user) {
+  if (!user) {
+    novaFirebaseUser = null;
+    await initializeFirebaseAuth();
+    return;
+  }
+  if (novaFirebaseAuthBusy) return;
+  novaFirebaseAuthBusy = true;
+  try {
+    await exchangeFirebaseSession(user);
+  } catch (error) {
+    console.error('[NOVA] Firebase sign-in bridge failed:', error);
+    $('authStatus').textContent = error?.message || 'Не удалось войти через Firebase.';
+    updateAuthUI(null);
+  } finally {
+    novaFirebaseAuthBusy = false;
+  }
+}
+
+async function initializeFirebaseAuth() {
+  const firebase = window.NOVA_FIREBASE;
+  if (!firebase?.ready || !firebase.auth) {
+    await initializeSupabaseAuth();
+    return;
+  }
+  const user = await new Promise(resolve => {
+    let unsubscribe = null;
+    unsubscribe = firebase.auth.onAuthStateChanged(value => {
+      if (unsubscribe) unsubscribe();
+      resolve(value || null);
+    }, () => resolve(null));
+  });
+  if (user) {
+    await handleFirebaseUser(user);
+  } else {
+    await initializeSupabaseAuth();
+  }
+}
+
 async function initializeSupabaseAuth() {
   if (!supabaseClient) {
     $('authStatus').textContent = 'Библиотека Supabase не загрузилась. Проверь интернет и обнови страницу.';
@@ -1136,6 +1293,12 @@ function authEmailValue() {
 }
 function authErrorMessage(error, fallback) {
   const message = String(error?.message || '');
+  const code = String(error?.code || '');
+  if (code.includes('auth/invalid-credential') || code.includes('auth/wrong-password') || code.includes('auth/user-not-found')) return 'Неверный email или пароль. Если аккаунт ещё не создан — нажми «Создать аккаунт».';
+  if (code.includes('auth/email-already-in-use')) return 'Этот email уже зарегистрирован. Попробуй войти.';
+  if (code.includes('auth/popup-closed-by-user')) return 'Окно Google было закрыто до завершения входа.';
+  if (code.includes('auth/unauthorized-domain')) return 'Домен сайта не разрешён в Firebase Authentication → Settings → Authorized domains.';
+  if (code.includes('auth/too-many-requests')) return 'Слишком много попыток. Подожди и попробуй снова.';
   const normalized = message.toLowerCase();
   if (normalized.includes('invalid login credentials')) {
     return 'Почта или пароль не совпадают. Проверь раскладку клавиатуры. Если забыл пароль — нажми «Забыли пароль?».';
@@ -1151,106 +1314,107 @@ function authErrorMessage(error, fallback) {
   }
   return message || fallback;
 }
+$('authGoogle').addEventListener('click', async () => {
+  const button = $('authGoogle');
+  button.disabled = true;
+  $('authStatus').textContent = 'Подключаю Google…';
+  try {
+    const { auth } = getFirebase();
+    const provider = new window.firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    const result = await auth.signInWithPopup(provider);
+    await exchangeFirebaseSession(result.user);
+  } catch (error) {
+    $('authStatus').textContent = authErrorMessage(error, 'Не удалось войти через Google.');
+  } finally { button.disabled = false; }
+});
+
 $('authSignIn').addEventListener('click', async () => {
   const email = authEmailValue();
   const password = $('authPassword').value;
-  if (!supabaseClient) { $('authStatus').textContent = 'Сервис входа не загрузился. Обнови страницу и попробуй снова.'; return; }
   if (!email || !password) { $('authStatus').textContent = 'Введи email и пароль.'; return; }
-  $('authSignIn').disabled = true;
-  $('authStatus').textContent = 'Проверяю данные…';
+  const button = $('authSignIn');
+  button.disabled = true;
+  $('authStatus').textContent = 'Проверяю Firebase-аккаунт…';
   try {
-    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-    if (error) throw error;
-    updateAuthUI(data.session);
-    closeSettings();
-    showToast('Вход выполнен');
+    const { auth } = getFirebase();
+    const result = await auth.signInWithEmailAndPassword(email, password);
+    if (!result.user.emailVerified) {
+      await result.user.sendEmailVerification();
+      $('authStatus').textContent = 'Почта ещё не подтверждена. Я отправил новое письмо — открой ссылку и затем войди снова.';
+      return;
+    }
+    await exchangeFirebaseSession(result.user);
   } catch (error) {
-    $('authStatus').textContent = authErrorMessage(error, 'Не удалось войти. Проверь данные и повтори попытку.');
-  } finally { $('authSignIn').disabled = false; }
+    $('authStatus').textContent = authErrorMessage(error, 'Не удалось войти. Проверь email и пароль.');
+  } finally { button.disabled = false; }
 });
+
 $('authSignUp').addEventListener('click', async () => {
   const email = authEmailValue();
   const password = $('authPassword').value;
-  if (!supabaseClient) { $('authStatus').textContent = 'Сервис регистрации не загрузился. Обнови страницу и попробуй снова.'; return; }
   if (!email || !password) { $('authStatus').textContent = 'Введи email и пароль.'; return; }
   if (password.length < 8) { $('authStatus').textContent = 'Пароль должен содержать минимум 8 символов.'; return; }
-  $('authSignUp').disabled = true;
-  $('authStatus').textContent = 'Создаю аккаунт…';
+  const button = $('authSignUp');
+  button.disabled = true;
+  $('authStatus').textContent = 'Создаю Firebase-аккаунт…';
   try {
-    const { data, error } = await supabaseClient.auth.signUp({
-      email, password,
-      options: { emailRedirectTo: 'https://apa768799-coder.github.io/ii/' }
-    });
-    if (error) throw error;
-    if (data.session) {
-      updateAuthUI(data.session);
-      closeSettings();
-      showToast('Аккаунт создан. Добро пожаловать!');
-    } else {
-      $('authStatus').textContent = 'Запрос обработан. Если это новый адрес — проверь входящие и папку «Спам». Открой самое последнее письмо от Supabase: ссылка одноразовая. Если аккаунт уже создавался, не регистрируйся снова — попробуй войти или восстановить пароль.';
-    }
+    const { auth } = getFirebase();
+    const result = await auth.createUserWithEmailAndPassword(email, password);
+    await result.user.sendEmailVerification();
+    $('authStatus').textContent = 'Аккаунт создан. Проверь почту и подтверди адрес по ссылке. После подтверждения нажми «Войти».';
   } catch (error) {
     $('authStatus').textContent = authErrorMessage(error, 'Не удалось создать аккаунт.');
-  } finally { $('authSignUp').disabled = false; }
+  } finally { button.disabled = false; }
 });
+
 $('authResendConfirmation').addEventListener('click', async () => {
-  const email = authEmailValue();
-  if (!supabaseClient) { $('authStatus').textContent = 'Сервис почты недоступен. Обнови страницу.'; return; }
-  if (!email) { $('authStatus').textContent = 'Сначала введи свой email.'; $('authEmail').focus(); return; }
+  const user = getFirebase().auth.currentUser;
+  if (!user) {
+    $('authStatus').textContent = 'Сначала войди с email и паролем — после этого можно отправить письмо повторно.';
+    return;
+  }
   const button = $('authResendConfirmation');
   button.disabled = true;
-  $('authStatus').textContent = 'Отправляю письмо…';
   try {
-    const { error } = await supabaseClient.auth.resend({
-      type: 'signup',
-      email,
-      options: { emailRedirectTo: 'https://apa768799-coder.github.io/ii/' }
-    });
-    if (error) throw error;
-    $('authStatus').textContent = 'Запрос на повторное письмо принят. Проверь входящие и «Спам»; используй только самое последнее письмо.';
+    await user.sendEmailVerification();
+    $('authStatus').textContent = 'Письмо подтверждения отправлено. Проверь входящие и папку «Спам».';
   } catch (error) {
-    const message = String(error?.message || '');
-    $('authStatus').textContent = message.toLowerCase().includes('already confirmed')
-      ? 'Эта почта уже подтверждена. Попробуй войти или восстановить пароль.'
-      : authErrorMessage(error, 'Не удалось отправить письмо. Подожди немного и попробуй ещё раз.');
+    $('authStatus').textContent = authErrorMessage(error, 'Не удалось отправить письмо.');
   } finally { button.disabled = false; }
 });
+
 $('authForgotPassword').addEventListener('click', async () => {
   const email = authEmailValue();
-  if (!supabaseClient) { $('authStatus').textContent = 'Сервис восстановления не загрузился. Обнови страницу.'; return; }
-  if (!email) { $('authStatus').textContent = 'Введи email, и мы отправим ссылку для восстановления.'; $('authEmail').focus(); return; }
+  if (!email) { $('authStatus').textContent = 'Введи email, и Firebase отправит ссылку для сброса пароля.'; $('authEmail').focus(); return; }
   const button = $('authForgotPassword');
   button.disabled = true;
-  $('authStatus').textContent = 'Отправляю ссылку восстановления…';
   try {
-    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-      redirectTo: 'https://apa768799-coder.github.io/ii/'
-    });
-    if (error) throw error;
-    $('authStatus').textContent = 'Если для этого адреса есть аккаунт, письмо восстановления отправлено. Проверь входящие и «Спам».';
+    await getFirebase().auth.sendPasswordResetEmail(email);
+    $('authStatus').textContent = 'Если аккаунт существует, письмо для сброса пароля отправлено. Проверь входящие и «Спам».';
   } catch (error) {
-    $('authStatus').textContent = authErrorMessage(error, 'Не удалось отправить письмо восстановления.');
+    $('authStatus').textContent = authErrorMessage(error, 'Не удалось отправить письмо для сброса пароля.');
   } finally { button.disabled = false; }
 });
+
 $('authSaveNewPassword').addEventListener('click', async () => {
   const password = $('authNewPassword').value;
   if (password.length < 8) { $('authRecoveryStatus').textContent = 'Новый пароль должен содержать минимум 8 символов.'; return; }
   const button = $('authSaveNewPassword');
   button.disabled = true;
-  $('authRecoveryStatus').textContent = 'Сохраняю новый пароль…';
   try {
-    const { error } = await supabaseClient.auth.updateUser({ password });
-    if (error) throw error;
-    authRecoveryMode = false;
+    const user = getFirebase().auth.currentUser;
+    if (!user) throw new Error('Сначала войди в Firebase-аккаунт.');
+    await user.updatePassword(password);
     $('authNewPassword').value = '';
-    const { data } = await supabaseClient.auth.getSession();
-    updateAuthUI(data.session);
-    closeSettings();
+    authRecoveryMode = false;
+    $('authRecoveryStatus').textContent = 'Пароль успешно изменён.';
     showToast('Пароль успешно изменён');
   } catch (error) {
-    $('authRecoveryStatus').textContent = authErrorMessage(error, 'Не удалось изменить пароль. Запроси новую ссылку восстановления.');
+    $('authRecoveryStatus').textContent = authErrorMessage(error, 'Не удалось изменить пароль. Повтори вход и попробуй снова.');
   } finally { button.disabled = false; }
 });
+
 async function redeemNovaPromo() {
   const code = $('promoCodeInput').value.trim().toUpperCase();
   if (!code) {
@@ -1299,8 +1463,9 @@ $('promoCodeInput').addEventListener('keydown', e => {
 $('authSignOut').addEventListener('click', async () => {
   $('authSignOut').disabled = true;
   try {
-    const { error } = await supabaseClient.auth.signOut();
-    if (error) throw error;
+    if (window.NOVA_FIREBASE?.auth?.currentUser) await window.NOVA_FIREBASE.auth.signOut();
+    if (supabaseClient) await supabaseClient.auth.signOut();
+    novaFirebaseUser = null;
     updateAuthUI(null);
     $('authStatus').textContent = 'Ты вышел из аккаунта.';
   } catch (error) {
