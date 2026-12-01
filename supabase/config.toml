@@ -1,0 +1,2 @@
+[functions.nova-auth-bridge]
+verify_jwt = false
