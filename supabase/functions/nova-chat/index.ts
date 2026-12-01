@@ -57,6 +57,7 @@ async function recordAdminEvent(
   durationMs: number,
   errorCode: string | null = null,
   promptText: string | null = null,
+  responseText: string | null = null,
 ) {
   try {
     const { error } = await admin.from("nova_admin_events").insert({
@@ -68,6 +69,7 @@ async function recordAdminEvent(
       duration_ms: Math.max(0, Math.round(durationMs)),
       error_code: errorCode,
       prompt_text: promptText,
+      response_text: responseText,
     });
     if (error) console.error("NOVA admin event write failed:", error.message);
   } catch (error) {
@@ -320,6 +322,11 @@ Deno.serve(async (req: Request) => {
     actualTokens,
   );
 
-  await recordAdminEvent(admin, authData.user.id, "chat", model, true, 200, Date.now() - requestStartedAt, null, promptText);
+  const responseText = typeof result?.choices?.[0]?.message?.content === "string"
+    ? result.choices[0].message.content.slice(0, 30000)
+    : Array.isArray(result?.choices?.[0]?.message?.content)
+      ? result.choices[0].message.content.filter((part: any) => part?.type === "text" && typeof part.text === "string").map((part: any) => part.text).join("\\n").slice(0, 30000)
+      : null;
+  await recordAdminEvent(admin, authData.user.id, "chat", model, true, 200, Date.now() - requestStartedAt, null, promptText, responseText);
   return json({ ...result, nova_quota: quota }, 200);
 });
