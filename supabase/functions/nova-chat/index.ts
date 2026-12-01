@@ -158,7 +158,7 @@ Deno.serve(async (req: Request) => {
         if (
           typeof imageUrl !== "string" ||
           imageUrl.length > MAX_IMAGE_DATA_URI_CHARS ||
-          !/^data:image\\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(imageUrl)
+          !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(imageUrl)
         ) {
           return json({ error: "Изображение должно быть PNG, JPEG или WebP размером не более 5 МБ." }, 400);
         }
