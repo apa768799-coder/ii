@@ -1119,3 +1119,6 @@ html[data-theme="light"] .sidebar-admin-link:hover,html[data-theme="light"] .sid
 
 .composer-data-note{max-width:900px;margin:6px auto 0;padding:0 12px;color:var(--muted);font-size:9px;line-height:1.5;text-align:center}
 .composer-data-note a{color:var(--muted);text-decoration:underline}
+
+.admin-prompt-label{display:block;margin-top:10px;color:var(--muted);font-size:8px;letter-spacing:.8px;font-weight:800}
+.admin-prompt-answer{margin:6px 0 10px;padding:10px 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);font-size:10px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto}
