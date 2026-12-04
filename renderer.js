@@ -561,6 +561,7 @@ function updateAuthUI(session) {
     || 'Мой аккаунт';
   $('profileName').textContent = signedIn ? accountNickname : 'Моё пространство';
   $('profileSubtitle').textContent = signedIn ? (authSession.user.email || 'Аккаунт NOVA AI') : 'Войдите в аккаунт';
+  const nicknameInput = $('profileNicknameInput');
   if (nicknameInput && signedIn) nicknameInput.value = accountNickname;
   setApiStatus(signedIn);
   if (signedIn) {
