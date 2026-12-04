@@ -1285,19 +1285,19 @@ function updateSiteCodeCount() {
 function setWorkspace(name) {
   if (busy && name !== activeWorkspace) { showToast('Дождись завершения текущей задачи', 'error'); return; }
   if (name === 'admin' && !window.NOVA_ADMIN_ACCESS) { showToast('Доступно только администратору NOVA AI.', 'error'); return; }
-  const allowed = ['chat','codex','developer','research','compare','tools','agents','plugins','plans','contacts','admin'];
+  const allowed = ['chat','codex','nanoBanana','developer','research','compare','tools','agents','plugins','plans','contacts','admin'];
   activeWorkspace = allowed.includes(name) ? name : 'chat';
-  const map = { codex:'codexWorkspace', developer:'developerWorkspace', research:'researchWorkspace', compare:'compareWorkspace', tools:'toolsWorkspace', agents:'agentsWorkspace', plugins:'pluginsWorkspace', plans:'plansWorkspace', contacts:'contactsWorkspace', admin:'adminWorkspace' };
+  const map = { codex:'codexWorkspace', nanoBanana:'nanoBananaWorkspace', developer:'developerWorkspace', research:'researchWorkspace', compare:'compareWorkspace', tools:'toolsWorkspace', agents:'agentsWorkspace', plugins:'pluginsWorkspace', plans:'plansWorkspace', contacts:'contactsWorkspace', admin:'adminWorkspace' };
   const isChat = activeWorkspace === 'chat';
   $('conversation').hidden = !isChat;
   $('composerArea').hidden = !isChat;
   Object.entries(map).forEach(([key,id]) => { const node=$(id); if(node) node.hidden = activeWorkspace !== key; });
-  ['navChat','navCodex','navDeveloper','navResearch','navCompare','navTools','navAgents','navPlugins','navPlans','navContacts','navAdmin','sidebarAdminLink'].forEach(id => $(id)?.classList.remove('active'));
-  const nav = { chat:'navChat',codex:'navCodex',developer:'navDeveloper',research:'navResearch',compare:'navCompare',tools:'navTools',agents:'navAgents',plugins:'navPlugins',plans:'navPlans',contacts:'navContacts',admin:'navAdmin' }[activeWorkspace];
+  ['navChat','navCodex','navNanoBanana','navDeveloper','navResearch','navCompare','navTools','navAgents','navPlugins','navPlans','navContacts','navAdmin','sidebarAdminLink'].forEach(id => $(id)?.classList.remove('active'));
+  const nav = { chat:'navChat',codex:'navCodex',nanoBanana:'navNanoBanana',developer:'navDeveloper',research:'navResearch',compare:'navCompare',tools:'navTools',agents:'navAgents',plugins:'navPlugins',plans:'navPlans',contacts:'navContacts',admin:'navAdmin' }[activeWorkspace];
   if(nav) $(nav)?.classList.add('active');
   if (activeWorkspace === 'admin') $('sidebarAdminLink')?.classList.add('active');
-  $('workspaceEyebrow').textContent = ({chat:'ЧАТ',codex:'КОМАНДНОЕ РАБОЧЕЕ ПРОСТРАНСТВО',developer:'DEVELOPER STUDIO',research:'DEEP RESEARCH',compare:'MODEL LAB',tools:'PERSONAL AI SYSTEM',agents:'AGENT STUDIO',plugins:'PLUGIN MARKETPLACE',plans:'ТАРИФЫ И ПОПОЛНЕНИЕ',contacts:'КОНТАКТЫ И ДОКУМЕНТЫ',admin:'ADMIN CONTROL CENTER'})[activeWorkspace];
-  $('chatTitle').textContent = ({chat:activeChatId?(conversations.find(c=>c.id===activeChatId)?.title||'Диалог'):'Новый диалог',codex:'NOVA CODEX',developer:'NOVA Developer Studio',research:'NOVA Deep Research',compare:'NOVA Model Lab',tools:'NOVA AI Tools',agents:'NOVA Agents',plugins:'NOVA Plugins',plans:'Тарифы NOVA AI',contacts:'Контакты NOVA AI',admin:'NOVA Control Center'})[activeWorkspace];
+  $('workspaceEyebrow').textContent = ({chat:'ЧАТ',codex:'КОМАНДНОЕ РАБОЧЕЕ ПРОСТРАНСТВО',nanoBanana:'ГЕНЕРАЦИЯ ИЗОБРАЖЕНИЙ',developer:'DEVELOPER STUDIO',research:'DEEP RESEARCH',compare:'MODEL LAB',tools:'PERSONAL AI SYSTEM',agents:'AGENT STUDIO',plugins:'PLUGIN MARKETPLACE',plans:'ТАРИФЫ И ПОПОЛНЕНИЕ',contacts:'КОНТАКТЫ И ДОКУМЕНТЫ',admin:'ADMIN CONTROL CENTER'})[activeWorkspace];
+  $('chatTitle').textContent = ({chat:activeChatId?(conversations.find(c=>c.id===activeChatId)?.title||'Диалог'):'Новый диалог',codex:'NOVA CODEX',nanoBanana:'NOVA Nano Banana',developer:'NOVA Developer Studio',research:'NOVA Deep Research',compare:'NOVA Model Lab',tools:'NOVA AI Tools',agents:'NOVA Agents',plugins:'NOVA Plugins',plans:'Тарифы NOVA AI',contacts:'Контакты NOVA AI',admin:'NOVA Control Center'})[activeWorkspace];
   $('renameChat').hidden = !isChat;
   $('exportChat').hidden = !isChat;
   $('modelCurrentHint').textContent = activeWorkspace === 'codex' ? 'Финальная модель синтеза команды' : getModelMeta().tag;
@@ -1887,6 +1887,117 @@ async function readAnalysisFiles(list){
  renderAnalysisFileList();
 }
 async function analyzeFiles(){if(!analysisFiles.length)return showToast('Добавь файлы для анализа','error');const question=$('analysisQuestion').value.trim()||'Проанализируй файлы, выдели ключевые факты, ошибки и рекомендации.';const textParts=analysisFiles.filter(f=>f.type==='text').map(f=>'--- '+f.name+' ---\\n'+f.content);const imageParts=analysisFiles.filter(f=>f.type==='image').slice(0,3).map(f=>({type:'image_url',image_url:{url:f.content}}));const content=[{type:'text',text:question+'\\n\\n'+textParts.join('\\n\\n')},...imageParts];if(content.length>8)return showToast('Слишком много вложений','error');const access=await getAccessToken();if(!access)return;busy=true;$('analysisRun').disabled=true;try{const answer=await invokeNovaModel(model,[systemPrompt,{role:'user',content}]);lastAssistantAnswer=answer;showToast('Анализ завершён');const chat=answer;const section=document.createElement('div');section.className='tool-result';section.innerHTML=formatText(chat).html;$('analysisRun').parentElement.append(section)}catch(e){showToast(e.message||'Не удалось проанализировать файлы','error')}finally{busy=false;$('analysisRun').disabled=false}}
+let nanoBananaBusy = false;
+function updateNanoBananaModelHint() {
+  const hints = {
+    'gemini-nano-banana-2.1': 'Актуальная модель семейства · 1K / 2K / 4K в поддерживаемом API',
+    'gemini-3.1-flash-image': 'Баланс скорости и качества · генерация и редактирование',
+    'gemini-3-pro-image': 'Профессиональная детализация и сложные композиции',
+    'gemini-3.1-flash-lite-image': 'Более быстрая и лёгкая генерация'
+  };
+  $('nanoBananaModelHint').textContent = hints[$('nanoBananaModel').value] || 'Модель Nano Banana';
+}
+
+async function generateNanoBananaImage() {
+  if (nanoBananaBusy) return;
+  const model = $('nanoBananaModel').value;
+  const prompt = $('nanoBananaPrompt').value.trim();
+  const size = $('nanoBananaSize').value;
+  const button = $('nanoBananaGenerate');
+  const status = $('nanoBananaStatus');
+  if (!prompt) {
+    status.textContent = 'Сначала опиши изображение.';
+    status.classList.add('is-error');
+    $('nanoBananaPrompt').focus();
+    return;
+  }
+  if (prompt.length > 12000) {
+    status.textContent = 'Описание слишком длинное. Максимум — 12 000 символов.';
+    status.classList.add('is-error');
+    return;
+  }
+
+  nanoBananaBusy = true;
+  button.disabled = true;
+  button.querySelector('span:nth-child(2)').textContent = 'Создаю изображение…';
+  status.classList.remove('is-error');
+  status.classList.add('is-loading');
+  status.textContent = 'Отправляю запрос и создаю изображение. Обычно это занимает некоторое время…';
+  try {
+    const accessToken = await getAccessToken();
+    if (!accessToken) {
+      status.textContent = 'Войди в NOVA AI, чтобы использовать генерацию изображений.';
+      status.classList.remove('is-loading');
+      status.classList.add('is-error');
+      return;
+    }
+    const { data, error } = await supabaseClient.functions.invoke('nova-tools', {
+      body: { action: 'image', model, prompt, size }
+    });
+    if (error) {
+      let detail = data?.error || error.message || 'Не удалось создать изображение.';
+      try {
+        if (error.context && typeof error.context.clone === 'function') {
+          const payload = await error.context.clone().json();
+          if (payload?.error) detail = payload.error;
+        }
+      } catch { /* use the SDK error */ }
+      throw new Error(detail);
+    }
+    if (!data || typeof data.image !== 'string' ||
+        data.image.length > 14000000 ||
+        !/^[A-Za-z0-9+/]+={0,2}$/.test(data.image)) {
+      throw new Error('Сервис вернул некорректное изображение. Попробуй ещё раз.');
+    }
+
+    const mime = data.format === 'jpeg' ? 'image/jpeg' : data.format === 'webp' ? 'image/webp' : 'image/png';
+    const ext = mime === 'image/jpeg' ? 'jpg' : mime === 'image/webp' ? 'webp' : 'png';
+    if (data.nova_quota) updateQuotaDisplay(data.nova_quota);
+
+    const host = $('nanoBananaResult');
+    host.replaceChildren();
+    const result = document.createElement('div');
+    result.className = 'nano-preview-result';
+    const image = document.createElement('img');
+    image.className = 'nano-preview-image';
+    image.src = 'data:' + mime + ';base64,' + data.image;
+    image.alt = 'Изображение, созданное моделью Nano Banana';
+    image.loading = 'eager';
+
+    const download = document.createElement('button');
+    download.type = 'button';
+    download.className = 'nano-preview-download';
+    download.textContent = '↓  Сохранить изображение';
+    download.addEventListener('click', async () => {
+      try {
+        await window.nova.saveBinary({ name: 'nova-nano-banana-' + Date.now() + '.' + ext, base64: data.image, mime });
+        showToast('Изображение сохранено');
+      } catch (saveError) {
+        showToast(saveError?.message || 'Не удалось сохранить изображение.', 'error');
+      }
+    });
+    result.append(image, download);
+    host.append(result);
+
+    status.classList.remove('is-loading', 'is-error');
+    status.textContent = 'Готово. Изображение создано — его можно сохранить.';
+    showToast('Nano Banana создала изображение');
+  } catch (error) {
+    const raw = String(error?.message || 'Генерация не удалась.');
+    const friendly = /model|image.?model|not available|not found|unsupported|не принял|недоступ/i.test(raw)
+      ? 'Выбранная модель сейчас недоступна для этого API-ключа. Попробуй Nano Banana 2 или проверь доступ к image-моделям.'
+      : raw;
+    status.classList.remove('is-loading');
+    status.classList.add('is-error');
+    status.textContent = friendly;
+    showToast(friendly, 'error');
+  } finally {
+    nanoBananaBusy = false;
+    button.disabled = false;
+    button.querySelector('span:nth-child(2)').textContent = 'Создать изображение';
+  }
+}
+
 async function generateImage(){const modelId=$('imageModelId').value.trim(),prompt=$('imagePrompt').value.trim();if(!modelId||!prompt)return showToast('Укажи ID image-модели и описание','error');$('imageGenerate').disabled=true;$('imageGenerate').textContent='Создаю…';try{const token=await getAccessToken();if(!token)return;const {data,error}=await supabaseClient.functions.invoke('nova-tools',{body:{action:'image',model:modelId,prompt,size:$('imageSize').value}});if(error)throw new Error(data?.error||error.message||'Генерация не удалась');imageGenerationData=data.image;if(data.nova_quota)updateQuotaDisplay(data.nova_quota);const mime=data.format==='jpeg'?'image/jpeg':data.format==='webp'?'image/webp':'image/png';const host=$('imageResult');host.innerHTML='';const img=document.createElement('img');img.src='data:'+mime+';base64,'+data.image;img.alt='Сгенерированное изображение';const save=document.createElement('button');save.className='dev-primary';save.textContent='Сохранить изображение';save.onclick=()=>window.nova.saveBinary({name:'nova-generated-image.'+(mime==='image/jpeg'?'jpg':mime==='image/webp'?'webp':'png'),base64:data.image,mime});host.append(img,save);showToast('Изображение создано')}catch(e){showToast(e.message||'Генерация изображения не удалась','error')}finally{$('imageGenerate').disabled=false;$('imageGenerate').textContent='Создать изображение ↗'}}
 async function startVoiceDictation(target){
  const status=$('voiceAssistantStatus');
@@ -2058,6 +2169,7 @@ $('navAgents').addEventListener('click',()=>setWorkspace('agents'));
 $('navPlugins').addEventListener('click',()=>setWorkspace('plugins'));
 $('navPlans').addEventListener('click',()=>setWorkspace('plans'));
 $('navContacts').addEventListener('click',()=>setWorkspace('contacts'));
+$('navNanoBanana').addEventListener('click',()=>setWorkspace('nanoBanana'));
 $('navAdmin').addEventListener('click',()=>setWorkspace('admin'));
 $('sidebarAdminLink').addEventListener('click',()=>setWorkspace('admin'));
 $('agentCreateOpen').addEventListener('click',openAgentModal);
@@ -2083,6 +2195,9 @@ $('voiceAssistantAsk').addEventListener('click',()=>{const value=$('voiceAssista
 $('voiceAssistantSpeak').addEventListener('click',()=>{if(!lastAssistantAnswer)return showToast('Пока нечего озвучивать','error');if(!('speechSynthesis'in window))return showToast('Озвучивание не поддерживается','error');speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(lastAssistantAnswer.slice(0,12000));utterance.lang='ru-RU';speechSynthesis.speak(utterance)});
 $('voiceAssistantStop').addEventListener('click',()=>{if(recognition){try{recognition.stop()}catch{}recognition=null}if('speechSynthesis'in window)speechSynthesis.cancel();$('voiceAssistantStatus').textContent='Микрофон и озвучивание остановлены'});
 $('imageGenerate').addEventListener('click',generateImage);
+$('nanoBananaGenerate').addEventListener('click', generateNanoBananaImage);
+$('nanoBananaModel').addEventListener('change', updateNanoBananaModelHint);
+$('nanoBananaPrompt').addEventListener('input', () => { $('nanoBananaPromptCount').textContent = $('nanoBananaPrompt').value.length.toLocaleString('ru-RU') + ' / 12 000'; });
 $('automationSave').addEventListener('click',()=>{const name=$('automationName').value.trim(),command=$('automationCommand').value.trim();if(!name||!command)return showToast('Укажи название и команду','error');if(command.length>1000)return showToast('Команда слишком длинная','error');const all=loadAutomations();all.push({id:newId(),name,command});saveAutomations(all);$('automationName').value='';$('automationCommand').value='';showToast('Сценарий сохранён')});
 $('automationRun').addEventListener('click',()=>{const first=loadAutomations()[0];if(!first)return showToast('Сначала сохрани сценарий','error');setWorkspace('developer');if(!devProject)return showToast('Сначала открой папку проекта','error');$('devTerminalCommand').value=first.command;runTerminalCommand()});
 $('settingsOpen').addEventListener('click', openSettings);
