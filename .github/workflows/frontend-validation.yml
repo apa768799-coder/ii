@@ -93,7 +93,7 @@ jobs:
             throw new Error('Chat typing/scroll animation is missing');
           }
           if (!js.includes("setWorkspace('contacts')") ||
-              !js.includes('contacts:\\'contactsWorkspace\\'')) {
+              !js.includes("contacts:'contactsWorkspace'")) {
             throw new Error('Contacts workspace navigation is not wired');
           }
 
