@@ -5,21 +5,25 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f6f9f7">
   <title>NOVA AI 2.0 — Developer Edition</title>
-  <link rel="stylesheet" href="styles.css?v=20261204-no-quickstart">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=20261204-polished">
 </head>
 <body>
 <div class="app-shell" id="appShell">
   <aside class="sidebar" id="sidebar">
-    <div class="brand-row">
+    <a id="brandHomeLink" class="brand-row brand-home-link" href="./" aria-label="На главную NOVA AI">
       <div class="brand-mark"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M11 29V11l18 18V11"/><path d="M29 11h-5"/></svg></div>
       <div class="brand-copy"><strong>NOVA<span>AI</span></strong><small>THINK · BUILD · CREATE</small></div>
       <span class="version-tag">2.0</span>
-    </div>
+    </a>
 
     <button id="newChat" class="new-chat-btn"><span class="plus-icon">＋</span><span>Новый диалог</span><kbd>Ctrl K</kbd></button>
 
     <div class="sidebar-section">
-      <div class="section-heading"><span>ТВОИ ДИАЛОГИ</span><span class="section-count" id="historyCount">0</span></div>
       <label class="search-box"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.7" cy="8.7" r="5.7"/><path d="m13 13 4 4"/></svg><input id="historySearch" type="search" placeholder="Поиск по перепискам"><kbd>⌘ F</kbd></label>
       <div class="history-label" id="pinnedHeading">ЗАКРЕПЛЁННЫЕ</div>
       <div id="pinnedList" class="history-list compact-list"><div class="history-empty">Закрепи важные диалоги</div></div>
@@ -278,13 +282,12 @@
     </section>
     <section class="conversation" id="conversation">
       <div id="welcome" class="welcome-screen">
-        <div class="hero-overline"><span class="overline-dot"></span> ТВОЯ ИИ-МАСТЕРСКАЯ <span class="overline-rule"></span><span class="overline-note">24 МОДЕЛИ · ОДНО ПРОСТРАНСТВО</span></div>
         <div class="hero-layout">
           <div class="hero-copy">
             <div class="hero-kicker">ДУМАЙ ШИРЕ. СОЗДАВАЙ СМЕЛЕЕ.</div>
             <h1>От первой мысли<br>до <em>готового дела.</em></h1>
             <p class="welcome-subtitle">Идеи, код, сложные вопросы и новые проекты — соберём всё в одном месте. Начни с того, что сейчас важнее всего.</p>
-            <div class="hero-actions"><button class="hero-primary" id="heroStart"><span>＋</span> Начать диалог <b>↗</b></button><div class="hero-assurance"><span class="assurance-dot"></span> История диалогов сохраняется в браузере</div></div>
+            <div class="hero-actions"><button class="hero-primary" id="heroStart"><span>＋</span> Начать диалог <b>↗</b></button></div>
           </div>
           <div class="hero-art nova-orb-stage" id="novaOrbStage">
             <span class="nova-orb-ring nova-orb-ring-a" aria-hidden="true"></span>
@@ -312,6 +315,9 @@
             <span class="nova-orb-particle nova-orb-particle-a" aria-hidden="true"></span>
             <span class="nova-orb-particle nova-orb-particle-b" aria-hidden="true"></span>
             <span class="nova-orb-particle nova-orb-particle-c" aria-hidden="true"></span>
+            <span class="nova-orb-gyro" aria-hidden="true"><i></i><b></b></span>
+            <span class="nova-orb-prism" aria-hidden="true"></span>
+            <span class="nova-orb-satellite-ring" aria-hidden="true"></span>
             <div class="nova-orb-status" aria-live="polite"><span class="nova-orb-status-dot"></span><span id="novaOrbGreeting">ИИ-ПОМОЩНИК · ГОТОВ</span></div>
             <div class="nova-orb-hint">Нажми на сферу, чтобы поздороваться</div>
           </div>
@@ -348,6 +354,24 @@
       <div class="composer-data-note">Последнее текстовое сообщение каждого запроса сохраняется в журнале NOVA и доступно администратору. <a href="privacy-policy.html" target="_blank" rel="noopener">Подробнее о данных</a>.</div>
     </div>
   </main>
+</div>
+
+<div class="voice-dictation-backdrop" id="voiceDictationModal" aria-hidden="true">
+  <section class="voice-dictation-dialog" role="dialog" aria-modal="true" aria-labelledby="voiceDictationTitle" aria-describedby="voiceDictationDescription">
+    <button class="voice-dialog-close" id="voiceClose" type="button" aria-label="Закрыть голосовой ввод">×</button>
+    <div class="voice-dialog-symbol"><span></span><i></i></div>
+    <span class="voice-dialog-eyebrow">NOVA VOICE INPUT</span>
+    <h2 id="voiceDictationTitle">Можете говорить</h2>
+    <p id="voiceDictationDescription">Скажите запрос обычным голосом. Я превращу речь в текст, который можно отправить в чат.</p>
+    <div class="voice-wave" id="voiceWave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="voice-dictation-status" id="voiceDictationStatus" role="status" aria-live="polite">Подключаем микрофон…</div>
+    <div class="voice-transcript" id="voiceTranscript" aria-live="polite">Распознанный текст появится здесь</div>
+    <div class="voice-modal-actions">
+      <button class="voice-cancel-button" id="voiceCancel" type="button">Отмена</button>
+      <button class="voice-send-button" id="voiceSend" type="button" disabled><span>Отправить</span><b>↑</b></button>
+    </div>
+    <p class="voice-dialog-footnote">Проверьте распознанный текст перед отправкой.</p>
+  </section>
 </div>
 
 <div class="model-modal-backdrop" id="modelPickerModal" aria-hidden="true">
@@ -494,14 +518,14 @@ window.NOVA_SUPABASE_CONFIG = {
   publishableKey: "sb_publishable_w9iXVY8BZI6oCqx2SUHQJA_LQSzNxji"
 };
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore-compat.js"></script>
-<script src="firebase-client.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/mammoth@1.9.0/mammoth.browser.min.js"></script>
-<script src="renderer.js?v=20261204-auth-entry"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore-compat.js"></script>
+<script defer src="firebase-client.js"></script>
+
+
+<script defer src="renderer.js?v=20261204-polished"></script>
 <script>
 /* NOVA AI Orb: lightweight interactive WebGL sphere, no external library required. */
 (function initNovaOrb(){
