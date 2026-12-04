@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261204-motion-suite-1">
+  <link rel="stylesheet" href="styles.css?v=20261204-nano-banana-1">
 </head>
 <body>
 <div class="nova-startup-screen" id="novaStartupScreen" aria-hidden="true">
@@ -73,7 +73,7 @@
         <nav class="workspace-switcher" aria-label="Разделы NOVA">
           <button id="navChat" class="workspace-tab active" type="button" aria-current="page"><span class="workspace-tab-icon">◉</span> Чат</button>
           <button id="navAdmin" class="workspace-tab admin-tab" type="button" hidden>▦ ADMIN</button>
-          <button id="navCodex" class="workspace-tab codex-tab" type="button"><span class="workspace-tab-icon">⌘</span> CODEX <span class="workspace-tab-count">24</span></button>
+          <button id="navCodex" class="workspace-tab codex-tab" type="button"><span class="workspace-tab-icon">⌘</span> CODEX <span class="workspace-tab-count">24</span></button><button id="navNanoBanana" class="workspace-tab nano-banana-tab" type="button"><span class="workspace-tab-icon">🍌</span> NANO BANANA</button>
           <button id="navDeveloper" class="workspace-tab developer-tab" type="button" hidden><span class="workspace-tab-icon">⌘</span> DEV</button>
           <button id="navResearch" class="workspace-tab" type="button" hidden><span class="workspace-tab-icon">⌕</span> RESEARCH</button>
           <button id="navCompare" class="workspace-tab" type="button" hidden><span class="workspace-tab-icon">⇄</span> LAB</button>
@@ -155,6 +155,73 @@
           </a>
         </div>
         <div class="contacts-footer"><span>NOVA AI · OFFICIAL LINKS</span><span>Используй только официальные ссылки сообщества</span></div>
+      </div>
+    </section>
+
+    <section class="nano-banana-workspace" id="nanoBananaWorkspace" hidden>
+      <div class="nano-banana-scroll">
+        <header class="nano-banana-heading">
+          <div>
+            <span class="nano-banana-eyebrow"><i></i> NOVA AI / IMAGE STUDIO</span>
+            <h1>Идеи становятся <em>изображениями.</em></h1>
+            <p>Создавай иллюстрации, постеры, концепт-арты и реалистичные изображения с семейством моделей Nano Banana.</p>
+          </div>
+          <div class="nano-banana-brand-orb" aria-hidden="true"><span>🍌</span><i></i><b></b></div>
+        </header>
+
+        <div class="nano-banana-layout">
+          <section class="nano-banana-create-card">
+            <div class="nano-card-heading">
+              <span class="nano-card-step">01</span>
+              <div><h2>Опиши изображение</h2><p>Чем точнее описание, тем ближе результат к твоей задумке.</p></div>
+            </div>
+            <label class="nano-field-label" for="nanoBananaPrompt">ТВОЙ ПРОМПТ</label>
+            <textarea id="nanoBananaPrompt" maxlength="12000" rows="7" placeholder="Например: кинематографичный кадр футуристического города на берегу моря на закате, реалистичная архитектура, мягкий золотой свет, детализированные отражения, профессиональная фотография..."></textarea>
+            <div class="nano-prompt-footer"><span>Подробно опиши объект, окружение, стиль, освещение и композицию</span><span id="nanoBananaPromptCount">0 / 12 000</span></div>
+
+            <div class="nano-options-grid">
+              <div class="nano-option">
+                <label class="nano-field-label" for="nanoBananaModel">МОДЕЛЬ</label>
+                <select id="nanoBananaModel">
+                  <option value="gemini-3.1-flash-image" selected>Nano Banana 2</option>
+                  <option value="gemini-nano-banana-2.1">Nano Banana 2.1</option>
+                  <option value="gemini-3-pro-image">Nano Banana Pro</option>
+                  <option value="gemini-3.1-flash-lite-image">Nano Banana 2 Lite</option>
+                </select>
+                <small id="nanoBananaModelHint">Баланс скорости и качества</small>
+              </div>
+              <div class="nano-option">
+                <label class="nano-field-label" for="nanoBananaSize">ФОРМАТ</label>
+                <select id="nanoBananaSize">
+                  <option value="1024x1024">Квадрат · 1:1</option>
+                  <option value="1536x1024">Альбомный · 3:2</option>
+                  <option value="1024x1536">Портрет · 2:3</option>
+                </select>
+                <small>Подходит для постов, обложек и фото</small>
+              </div>
+            </div>
+
+            <div class="nano-model-note">
+              <span>✦</span>
+              <div><strong>Семейство Nano Banana</strong><small>Доступность конкретной модели зависит от каталога и лимитов провайдера. Генерация использует квоту твоего аккаунта NOVA AI.</small></div>
+            </div>
+            <button id="nanoBananaGenerate" class="nano-generate-button" type="button"><span class="nano-generate-icon">✧</span><span>Создать изображение</span><b>↗</b></button>
+            <div id="nanoBananaStatus" class="nano-banana-status" role="status" aria-live="polite">Готов к созданию изображения.</div>
+          </section>
+
+          <section class="nano-banana-preview-card">
+            <div class="nano-preview-header"><div><span class="nano-card-step">02</span><div><h2>Твоя работа</h2><p>Здесь появится готовое изображение.</p></div></div><span class="nano-preview-live"><i></i> IMAGE PREVIEW</span></div>
+            <div class="nano-preview-stage" id="nanoBananaResult">
+              <div class="nano-preview-placeholder" id="nanoBananaPlaceholder">
+                <div class="nano-preview-art"><span>✧</span><i></i><b></b></div>
+                <strong>Пространство для твоей идеи</strong>
+                <p>Выбери модель, напиши описание и нажми «Создать изображение».</p>
+              </div>
+            </div>
+            <div class="nano-preview-bottom"><span>PNG / JPG / WEBP</span><span>Создано с помощью AI</span></div>
+          </section>
+        </div>
+        <div class="nano-banana-foot"><span>NOVA AI · NANO BANANA STUDIO</span><span>Не отправляй конфиденциальные данные в промптах.</span></div>
       </div>
     </section>
 
@@ -594,7 +661,7 @@ window.NOVA_SUPABASE_CONFIG = {
 <script defer src="firebase-client.js"></script>
 
 
-<script defer src="renderer.js?v=20261204-nova-suite-2"></script>
+<script defer src="renderer.js?v=20261204-nano-banana-1"></script>
 <script>
 /* NOVA AI Orb: lightweight interactive WebGL sphere, no external library required. */
 (function initNovaOrb(){
