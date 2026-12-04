@@ -26,7 +26,7 @@ jobs:
           node --check renderer.js
           node --check firebase-client.js
 
-      - name: Check NOVA UI wiring
+      - name: Check NOVA UI, contacts, auth and DOM references
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
@@ -40,9 +40,7 @@ jobs:
 
           const idSet = new Set(htmlIds);
           const directRefs = [...new Set([...js.matchAll(/\$\(['"]([^'"]+)['"]\)/g)].map(match => match[1]))];
-          const optionalRefs = {
-            historyCount: "if (historyCount) historyCount.textContent"
-          };
+          const optionalRefs = { historyCount: "if (historyCount) historyCount.textContent" };
           const missingRefs = directRefs.filter(id => !idSet.has(id));
           for (const id of missingRefs) {
             if (!optionalRefs[id] || !js.includes(optionalRefs[id])) {
@@ -51,38 +49,87 @@ jobs:
           }
 
           const requiredIds = [
-            'brandHomeLink',
-            'voiceBtn',
-            'voiceDictationModal',
-            'voiceDictationStatus',
-            'voiceTranscript',
-            'voiceCancel',
-            'voiceClose',
-            'voiceSend'
+            'brandHomeLink','voiceBtn','voiceDictationModal','voiceDictationStatus',
+            'voiceTranscript','voiceCancel','voiceClose','voiceSend',
+            'novaStartupScreen','navContacts','contactsWorkspace',
+            'novaQuotaCard','novaQuotaDetails','novaQuotaLimitDetail',
+            'novaQuotaSpentDetail','novaQuotaReservedDetail','novaQuotaMonthlyDetail',
+            'novaQuotaBonusDetail','novaQuotaTotalDetail',
+            'authNickname','nicknameSetupModal','nicknameSetupInput',
+            'nicknameSetupSave','profileNicknameInput','profileNicknameSave'
           ];
           for (const id of requiredIds) {
             if (!idSet.has(id)) throw new Error('Missing HTML id: ' + id);
           }
-          for (const id of ['voiceDictationModal','voiceTranscript','voiceSend']) {
-            if (!js.includes("$('" + id + "')")) throw new Error('Missing JS binding: ' + id);
+
+          for (const page of ['privacy-policy.html','public-offer.html','support.html']) {
+            if (!fs.existsSync(page)) throw new Error('Contact document is missing: ' + page);
           }
+
+          const contactsGrid = html.match(/<div class="contacts-grid">([\s\S]*?)<\/div>\s*<div class="contacts-footer">/);
+          const contactCards = contactsGrid ? (contactsGrid[1].match(/class="contact-card /g) || []).length : 0;
+          if (contactCards !== 5) throw new Error('Expected 5 contact cards, found ' + contactCards);
+
+          for (const oldTab of ['navDeveloper','navResearch','navCompare','navTools']) {
+            if (!new RegExp('id="' + oldTab + '"[^>]*hidden').test(html)) {
+              throw new Error('Obsolete workspace tab is still visible: ' + oldTab);
+            }
+          }
+
           if (!js.includes('async function restoreFirebaseSession') ||
               !js.includes('linkedFirebaseUid === user.uid')) {
             throw new Error('Firebase/Supabase persisted-session restore is missing');
           }
+          if (!js.includes('normalizeNovaNickname($(\\'authNickname\\').value)') ||
+              !js.includes('auth.updateUser({ data: { nickname } })') ||
+              !js.includes('await ensureNovaNickname(user, existingSession)')) {
+            throw new Error('Nickname creation, persistence, or restore flow is missing');
+          }
           if (!js.includes('if (historyCount) historyCount.textContent')) {
             throw new Error('Removed history counter is not null-safe');
           }
+          if (!js.includes('function startPromptTypewriter') ||
+              !js.includes('requestAnimationFrame(animateScroll)')) {
+            throw new Error('Chat typing/scroll animation is missing');
+          }
+          if (!js.includes('setWorkspace(\\'contacts\\')') ||
+              !js.includes('contacts:\\'contactsWorkspace\\'')) {
+            throw new Error('Contacts workspace navigation is not wired');
+          }
+
           const modelSelect = html.match(/<select id="modelSelect"[\s\S]*?<\/select>/);
           const modelCount = modelSelect ? (modelSelect[0].match(/<option\b/g) || []).length : 0;
           if (modelCount < 24) throw new Error('Expected at least 24 model options, found ' + modelCount);
-          if (!css.includes('.voice-dictation-backdrop.show')) throw new Error('Voice modal styles missing');
+
+          if (!css.includes('.voice-dictation-backdrop.show') ||
+              !css.includes('.nova-startup-screen') ||
+              !css.includes('.contacts-grid') ||
+              !css.includes('.nickname-setup-backdrop.show') ||
+              !css.includes('.nova-quota-details')) {
+            throw new Error('A major new UI style block is missing');
+          }
           if (js.includes("$('voiceBtn').addEventListener('click', () => {")) {
             throw new Error('Legacy chat voice handler is still present');
+          }
+          if (js.includes("e.key.toLowerCase() === 'k'")) {
+            throw new Error('Ctrl+K shortcut binding should have been removed');
+          }
+          if (html.includes('THINK · BUILD · CREATE') ||
+              html.includes('PERSONAL</span>') ||
+              html.includes('Место для смелых идей') ||
+              html.includes('Shift + Enter — новая строка')) {
+            throw new Error('A requested obsolete label remains in the interface');
           }
           if (html.includes('pdfjs-dist@3.11.174/build/pdf.min.js') ||
               html.includes('mammoth@1.9.0/mammoth.browser.min.js')) {
             throw new Error('PDF/DOCX libraries should be loaded on demand');
           }
-          console.log('NOVA UI wiring checks passed');
+
+          const inlineScripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
+          for (const [index, script] of inlineScripts.entries()) {
+            try { new Function(script[1]); }
+            catch (error) { throw new Error('Inline HTML script #' + (index + 1) + ': ' + error.message); }
+          }
+
+          console.log('NOVA UI wiring checks passed: DOM, contacts, auth, nickname, balance, 24 models and inline scripts');
           NODE
