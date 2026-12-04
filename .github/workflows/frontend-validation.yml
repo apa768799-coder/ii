@@ -80,7 +80,7 @@ jobs:
               !js.includes('linkedFirebaseUid === user.uid')) {
             throw new Error('Firebase/Supabase persisted-session restore is missing');
           }
-          if (!js.includes('normalizeNovaNickname($(\\'authNickname\\').value)') ||
+          if (!js.includes("normalizeNovaNickname($('authNickname').value)") ||
               !js.includes('auth.updateUser({ data: { nickname } })') ||
               !js.includes('await ensureNovaNickname(user, existingSession)')) {
             throw new Error('Nickname creation, persistence, or restore flow is missing');
@@ -92,7 +92,7 @@ jobs:
               !js.includes('requestAnimationFrame(animateScroll)')) {
             throw new Error('Chat typing/scroll animation is missing');
           }
-          if (!js.includes('setWorkspace(\\'contacts\\')') ||
+          if (!js.includes("setWorkspace('contacts')") ||
               !js.includes('contacts:\\'contactsWorkspace\\'')) {
             throw new Error('Contacts workspace navigation is not wired');
           }
