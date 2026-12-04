@@ -1600,3 +1600,8 @@ html,body{
 @media(prefers-reduced-motion:reduce){
   .nova-orb-button{transition:none}
 }
+
+
+/* Keep long conversations scrollable inside the chat panel; the home view stays fixed. */
+.conversation{overflow:auto;overscroll-behavior:contain}
+.conversation:has(#welcome:not([style*="display: none"])){overflow:hidden;overscroll-behavior:none}
