@@ -1326,3 +1326,277 @@ html[data-theme='light'] .nova-cube-face{color:#286b4a;background:linear-gradien
     font-size:13px;
   }
 }
+
+
+/* NOVA AI — fit the complete home workspace into one viewport */
+html,body{
+  width:100%;
+  height:100%;
+  min-height:0;
+  overflow:hidden;
+  overscroll-behavior:none;
+}
+#appShell,.app-shell,.main-area,.sidebar{
+  min-height:0;
+  height:100dvh;
+  overflow:hidden;
+}
+.app-shell{
+  width:100vw;
+  max-width:none;
+  margin:0;
+}
+.main-area{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.sidebar{flex:0 0 292px}
+
+.topbar{
+  flex:0 0 64px;
+  height:64px;
+  min-height:64px;
+  padding:0 clamp(10px,1.5vw,22px);
+  gap:8px;
+}
+.topbar-left{flex:1 1 auto;min-width:0;gap:7px}
+.topbar-title{flex:0 0 118px;max-width:118px}
+.topbar-title .tiny-label{display:none}
+.topbar-title strong{max-width:108px;font-size:13px}
+.workspace-switcher{
+  flex:1 1 0;
+  min-width:0;
+  max-width:none;
+  margin:0;
+  padding:3px;
+  gap:2px;
+  overflow:hidden;
+  flex-wrap:nowrap;
+}
+.workspace-tab{
+  flex:1 1 auto;
+  min-width:0;
+  height:33px;
+  justify-content:center;
+  gap:3px;
+  padding:0 clamp(3px,.48vw,7px);
+  font-size:clamp(8px,.72vw,10px);
+  white-space:nowrap;
+}
+.workspace-tab-icon{font-size:11px}
+.workspace-tab-count{font-size:8px}
+.topbar-actions{flex:0 0 auto;gap:6px;min-width:0}
+.connection-pill{display:none}
+.model-picker-wrap{width:clamp(142px,14vw,190px);min-width:0;height:36px}
+.model-picker-button{height:34px}
+.model-picker-copy small{display:none}
+.auth-entry-button{height:35px;padding:0 10px;font-size:10px}
+
+.conversation{
+  flex:1 1 auto;
+  min-height:0;
+  overflow:hidden;
+  padding:10px clamp(14px,2.4vw,38px) 8px;
+}
+.conversation:has(#welcome:not([style*="display: none"])){
+  overflow:hidden;
+  padding-top:10px;
+  padding-bottom:8px;
+  scrollbar-width:none;
+}
+.conversation:has(#welcome:not([style*="display: none"])) #welcome{
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto auto;
+  align-content:stretch;
+  gap:6px;
+  width:100%;
+  max-width:1720px;
+  height:100%;
+  min-height:0;
+  margin:0 auto;
+}
+.conversation:has(#welcome:not([style*="display: none"])) .hero-overline{
+  min-height:14px;
+  font-size:10px;
+  gap:9px;
+}
+.conversation:has(#welcome:not([style*="display: none"])) .hero-layout{
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  justify-content:space-between;
+  gap:clamp(12px,2.3vw,34px);
+  width:100%;
+  min-height:0!important;
+  height:100%;
+  padding:0 1vw;
+}
+.conversation:has(#welcome:not([style*="display: none"])) .hero-copy{
+  flex:1 1 auto;
+  min-width:0;
+  max-width:900px;
+  padding:0;
+}
+.conversation:has(#welcome:not([style*="display: none"])) .hero-kicker{
+  font-size:clamp(9px,.9vw,12px);
+  margin:0 0 12px;
+}
+.conversation:has(#welcome:not([style*="display: none"])) h1{
+  font-size:clamp(34px,4.2vw,64px)!important;
+  line-height:1.04;
+  letter-spacing:-2px;
+}
+.conversation:has(#welcome:not([style*="display: none"])) .welcome-subtitle{
+  max-width:650px;
+  font-size:clamp(12px,1vw,14px);
+  line-height:1.55;
+  margin:12px 0 15px;
+}
+.conversation:has(#welcome:not([style*="display: none"])) .hero-primary{
+  height:40px;
+  padding:0 13px;
+  font-size:11px;
+}
+.conversation:has(#welcome:not([style*="display: none"])) .hero-assurance{
+  font-size:10px;
+}
+.conversation:has(#welcome:not([style*="display: none"])) .hero-art.nova-orb-stage{
+  flex:0 0 clamp(205px,29vw,370px);
+  width:clamp(205px,29vw,370px);
+  height:min(34vh,320px);
+  min-height:175px;
+  margin:0;
+}
+.conversation:has(#welcome:not([style*="display: none"])) .nova-orb-status{
+  bottom:4px;
+  padding:5px 9px;
+  font-size:8px;
+}
+.conversation:has(#welcome:not([style*="display: none"])) .nova-orb-hint{bottom:-9px;font-size:7px}
+.conversation:has(#welcome:not([style*="display: none"])) .section-intro{
+  margin:5px 1px 4px;
+  padding-top:9px;
+  align-items:center;
+}
+.conversation:has(#welcome:not([style*="display: none"])) .section-intro h2{font-size:18px}
+.conversation:has(#welcome:not([style*="display: none"])) .section-eyebrow,
+.conversation:has(#welcome:not([style*="display: none"])) .section-caption{font-size:9px}
+.conversation:has(#welcome:not([style*="display: none"])) .prompt-grid{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:10px;
+  min-height:0;
+}
+.conversation:has(#welcome:not([style*="display: none"])) .prompt-card{
+  min-height:clamp(82px,10.5vh,112px);
+  padding:10px 12px;
+  border-radius:11px;
+}
+.conversation:has(#welcome:not([style*="display: none"])) .prompt-card-top{margin-bottom:8px}
+.conversation:has(#welcome:not([style*="display: none"])) .prompt-icon{width:27px;height:27px;font-size:14px}
+.conversation:has(#welcome:not([style*="display: none"])) .prompt-title{font-size:12px}
+.conversation:has(#welcome:not([style*="display: none"])) .prompt-description{
+  font-size:10px;
+  line-height:1.4;
+  margin-top:4px;
+}
+.conversation:has(#welcome:not([style*="display: none"])) .home-footer{display:none!important}
+.main-area:has(#welcome:not([style*="display: none"])) .composer-area{
+  flex:0 0 auto;
+  padding:5px clamp(14px,2.3vw,34px) 7px;
+}
+.main-area:has(#welcome:not([style*="display: none"])) .composer-card{padding:8px 11px 7px}
+.main-area:has(#welcome:not([style*="display: none"])) .composer-card textarea{
+  min-height:30px;
+  max-height:72px;
+  padding:2px 3px 7px;
+}
+.main-area:has(#welcome:not([style*="display: none"])) .composer-disclaimer{margin-top:4px;font-size:9px}
+.main-area:has(#welcome:not([style*="display: none"])) .composer-data-note{display:none}
+
+@media(max-width:1250px){
+  .sidebar{width:230px;flex-basis:230px;padding:17px 12px 10px}
+  .brand-row{padding-bottom:17px}
+  .topbar-title{flex-basis:94px;max-width:94px}
+  .topbar-title strong{font-size:12px}
+  .workspace-tab{padding:0 3px;font-size:8px;gap:2px}
+  .workspace-tab-icon{display:none}
+  .model-picker-wrap{width:138px}
+  .auth-entry-button{padding:0 8px;font-size:9px}
+}
+@media(max-width:1120px){
+  .sidebar{width:205px;flex-basis:205px}
+  .topbar{padding:0 8px;gap:5px}
+  .topbar-title{flex-basis:76px;max-width:76px}
+  .workspace-tab{font-size:7px;padding:0 2px}
+  .model-picker-wrap{width:118px}
+  .auth-entry-button{min-width:54px}
+  .conversation:has(#welcome:not([style*="display: none"])) .hero-art.nova-orb-stage{
+    flex-basis:clamp(175px,25vw,260px);
+    width:clamp(175px,25vw,260px);
+    height:min(30vh,245px);
+  }
+  .conversation:has(#welcome:not([style*="display: none"])) .prompt-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px;
+  }
+  .conversation:has(#welcome:not([style*="display: none"])) .prompt-card{
+    min-height:clamp(66px,9vh,86px);
+    padding:8px 10px;
+  }
+  .conversation:has(#welcome:not([style*="display: none"])) .prompt-description{font-size:9px}
+}
+@media(max-height:760px){
+  .topbar{flex-basis:58px;height:58px;min-height:58px}
+  .conversation:has(#welcome:not([style*="display: none"])) .hero-layout{gap:12px}
+  .conversation:has(#welcome:not([style*="display: none"])) .hero-art.nova-orb-stage{
+    height:min(30vh,235px);
+    min-height:150px;
+  }
+  .conversation:has(#welcome:not([style*="display: none"])) .hero-kicker{margin-bottom:8px}
+  .conversation:has(#welcome:not([style*="display: none"])) .welcome-subtitle{margin:8px 0 10px}
+  .conversation:has(#welcome:not([style*="display: none"])) .section-intro{margin:2px 1px 3px;padding-top:7px}
+  .conversation:has(#welcome:not([style*="display: none"])) .prompt-card{min-height:72px;padding:7px 9px}
+  .conversation:has(#welcome:not([style*="display: none"])) .prompt-description{font-size:9px;line-height:1.3}
+  .main-area:has(#welcome:not([style*="display: none"])) .composer-area{padding-top:3px;padding-bottom:5px}
+  .main-area:has(#welcome:not([style*="display: none"])) .composer-disclaimer{display:none}
+}
+@media(max-height:650px){
+  .conversation:has(#welcome:not([style*="display: none"])) .hero-art.nova-orb-stage{
+    height:185px;min-height:130px;flex-basis:190px;width:190px;
+  }
+  .conversation:has(#welcome:not([style*="display: none"])) h1{font-size:clamp(30px,3.8vw,48px)!important}
+  .conversation:has(#welcome:not([style*="display: none"])) .welcome-subtitle{font-size:11px;margin:6px 0}
+  .conversation:has(#welcome:not([style*="display: none"])) .prompt-card{min-height:62px;padding:6px 8px}
+  .conversation:has(#welcome:not([style*="display: none"])) .prompt-description{display:none}
+}
+@media(max-width:850px){
+  .topbar{height:auto;min-height:68px;flex-basis:auto;flex-wrap:wrap;padding:7px 10px}
+  .topbar-left{flex:1 1 100%;width:100%;justify-content:space-between}
+  .workspace-switcher{flex:1 1 auto;max-width:none;overflow-x:auto;scrollbar-width:none}
+  .topbar-actions{flex:1 1 100%;justify-content:flex-end}
+  .conversation:has(#welcome:not([style*="display: none"])) .hero-layout{
+    flex-direction:row;
+    min-height:0;
+  }
+  .conversation:has(#welcome:not([style*="display: none"])) .hero-art.nova-orb-stage{
+    flex-basis:165px;width:165px;height:170px;min-height:150px;
+  }
+}
+@media(max-width:560px){
+  .sidebar{width:58px;flex-basis:58px;padding:12px 6px}
+  .conversation:has(#welcome:not([style*="display: none"])) .hero-art.nova-orb-stage{
+    flex-basis:112px;width:112px;height:118px;min-height:110px;
+  }
+  .conversation:has(#welcome:not([style*="display: none"])) .hero-layout{gap:6px;padding:0}
+  .conversation:has(#welcome:not([style*="display: none"])) h1{font-size:clamp(25px,7vw,34px)!important;letter-spacing:-1px}
+  .conversation:has(#welcome:not([style*="display: none"])) .welcome-subtitle{font-size:10px;line-height:1.35;margin:6px 0}
+  .conversation:has(#welcome:not([style*="display: none"])) .hero-kicker{font-size:8px}
+  .conversation:has(#welcome:not([style*="display: none"])) .hero-actions{gap:6px}
+  .conversation:has(#welcome:not([style*="display: none"])) .hero-assurance{display:none}
+  .conversation:has(#welcome:not([style*="display: none"])) .prompt-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .conversation:has(#welcome:not([style*="display: none"])) .prompt-card{min-height:64px;padding:6px 7px}
+  .conversation:has(#welcome:not([style*="display: none"])) .prompt-description{display:none}
+  .conversation:has(#welcome:not([style*="display: none"])) .section-caption{display:none}
+  .main-area:has(#welcome:not([style*="display: none"])) .composer-tools{gap:7px}
+  .main-area:has(#welcome:not([style*="display: none"])) .composer-hint{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .nova-orb-button{transition:none}
+}
