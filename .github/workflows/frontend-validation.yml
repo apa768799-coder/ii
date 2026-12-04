@@ -146,14 +146,16 @@ jobs:
             throw new Error('PDF/DOCX libraries should be loaded on demand');
           }
 
-          const inlineScripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
+          const inlineScripts = [...html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/gi)];
           for (const [index, script] of inlineScripts.entries()) {
-            try { new Function(script[1]); }
+            if (/\btype=["']application\/ld\+json["']/i.test(script[1])) continue;
+            try { new Function(script[2]); }
             catch (error) { throw new Error('Inline HTML script #' + (index + 1) + ': ' + error.message); }
           }
 
           const seoPages = [
             ['index.html', 'https://apa768799-coder.github.io/ii/'],
+            ['about.html', 'https://apa768799-coder.github.io/ii/about.html'],
             ['community.html', 'https://apa768799-coder.github.io/ii/community.html'],
             ['support.html', 'https://apa768799-coder.github.io/ii/support.html'],
             ['public-offer.html', 'https://apa768799-coder.github.io/ii/public-offer.html'],
