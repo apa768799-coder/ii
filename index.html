@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f6f9f7">
   <title>NOVA AI 2.0 — Developer Edition</title>
-  <link rel="stylesheet" href="styles.css?v=20261204-auth-entry">
+  <link rel="stylesheet" href="styles.css?v=20261204-fullscreen3d">
 </head>
 <body>
 <div class="app-shell" id="appShell">
@@ -294,6 +294,24 @@
               <span class="nova-orb-fallback" aria-hidden="true"></span>
               <canvas class="nova-orb-canvas" id="novaOrbCanvas" aria-hidden="true"></canvas>
             </button>
+            <span class="nova-orb-cube" aria-hidden="true">
+              <span class="nova-cube-face nova-cube-front">N</span>
+              <span class="nova-cube-face nova-cube-back">✦</span>
+              <span class="nova-cube-face nova-cube-left"></span>
+              <span class="nova-cube-face nova-cube-right"></span>
+              <span class="nova-cube-face nova-cube-top"></span>
+              <span class="nova-cube-face nova-cube-bottom"></span>
+            </span>
+            <span class="nova-orb-crystal" aria-hidden="true"></span>
+            <span class="nova-orb-mini nova-orb-mini-a" aria-hidden="true"></span>
+            <span class="nova-orb-mini nova-orb-mini-b" aria-hidden="true"></span>
+            <span class="nova-orb-mini nova-orb-mini-c" aria-hidden="true"></span>
+            <span class="nova-orb-data nova-orb-data-a" aria-hidden="true"><b>✳</b><span>CODEX</span></span>
+            <span class="nova-orb-data nova-orb-data-b" aria-hidden="true"><b>⌕</b><span>RESEARCH</span></span>
+            <span class="nova-orb-data nova-orb-data-c" aria-hidden="true"><b>⇄</b><span>MODEL LAB</span></span>
+            <span class="nova-orb-particle nova-orb-particle-a" aria-hidden="true"></span>
+            <span class="nova-orb-particle nova-orb-particle-b" aria-hidden="true"></span>
+            <span class="nova-orb-particle nova-orb-particle-c" aria-hidden="true"></span>
             <div class="nova-orb-status" aria-live="polite"><span class="nova-orb-status-dot"></span><span id="novaOrbGreeting">ИИ-ПОМОЩНИК · ГОТОВ</span></div>
             <div class="nova-orb-hint">Нажми на сферу, чтобы поздороваться</div>
           </div>
@@ -527,13 +545,17 @@ window.NOVA_SUPABASE_CONFIG = {
     px=Math.max(-1,Math.min(1,((event.clientX-rect.left)/rect.width-.5)*2));
     py=Math.max(-1,Math.min(1,(.5-(event.clientY-rect.top)/rect.height)*2));
     button.style.setProperty('--orb-tilt-x',(py*4).toFixed(2)+'deg');
+    stage.style.setProperty('--scene-tilt-x',(py*1.7).toFixed(2)+'deg');
     button.style.setProperty('--orb-tilt-y',(px*5).toFixed(2)+'deg');
+    stage.style.setProperty('--scene-tilt-y',(px*2.2).toFixed(2)+'deg');
     renderOrb();
   },{passive:true});
   button.addEventListener('pointerleave',()=>{
     px=0;py=0;
     button.style.setProperty('--orb-tilt-x','0deg');
+    stage.style.setProperty('--scene-tilt-x','0deg');
     button.style.setProperty('--orb-tilt-y','0deg');
+    stage.style.setProperty('--scene-tilt-y','0deg');
     renderOrb();
   },{passive:true});
 
