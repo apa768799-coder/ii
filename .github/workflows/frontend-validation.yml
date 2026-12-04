@@ -163,7 +163,7 @@ jobs:
           ];
           for (const [page, canonical] of seoPages) {
             const pageHtml = fs.readFileSync(page, 'utf8');
-            if (!/<meta\\s+name=["']description["']\\s+content=["'][^"']+["']\\s*>/i.test(pageHtml)) {
+            if (!pageHtml.includes('<meta name="description" content="')) {
               throw new Error('SEO description is missing: ' + page);
             }
             if (!pageHtml.includes('<link rel="canonical" href="' + canonical + '">')) {
