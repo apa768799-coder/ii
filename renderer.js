@@ -428,6 +428,7 @@ function createNewChat() {
   activeChatId = null; history = []; attachments = [];
   $('siteCode').value = ''; siteModeEnabled = false; $('siteCodePanel').hidden = true; $('websiteModeBtn').classList.remove('active'); $('websiteModeBtn').setAttribute('aria-pressed', 'false'); $('prompt').placeholder = 'Напиши, что нужно сделать…'; updateSiteCodeCount();
   $('messages').innerHTML = ''; $('welcome').style.display = 'block';
+  startPromptTypewriter();
   $('chatTitle').textContent = 'Новый диалог'; $('prompt').value = ''; $('prompt').style.height = 'auto';
   renderAttachments(); renderHistory($('historySearch').value); $('prompt').focus();
 }
@@ -458,6 +459,12 @@ function updateQuotaDisplay(balance) {
   $('novaQuotaFill').style.width = percent + '%';
   $('novaQuotaCaption').textContent = formatQuotaNumber(used + reserved) + ' / ' + formatQuotaNumber(limit) + ' в месяц';
   $('novaQuotaUsed').textContent = 'Бонусы: ' + formatQuotaNumber(promoRemaining);
+  $('novaQuotaLimitDetail').textContent = formatQuotaNumber(limit);
+  $('novaQuotaSpentDetail').textContent = formatQuotaNumber(used);
+  $('novaQuotaReservedDetail').textContent = formatQuotaNumber(reserved);
+  $('novaQuotaMonthlyDetail').textContent = formatQuotaNumber(monthlyRemaining);
+  $('novaQuotaBonusDetail').textContent = formatQuotaNumber(promoRemaining);
+  $('novaQuotaTotalDetail').textContent = formatQuotaNumber(remaining);
   card.title = 'Всего осталось ' + formatQuotaNumber(remaining) + ' токенов. Месячный остаток: ' + formatQuotaNumber(monthlyRemaining) + '. Бонусы: ' + formatQuotaNumber(promoRemaining) + '.';
 }
 async function refreshQuota() {
@@ -497,6 +504,8 @@ function openSettings() {
   $('authSignedIn').hidden = !authSession?.user;
   $('settingsClose').hidden = !authSession?.user;
   $('authAccountEmail').textContent = authSession?.user?.email || '';
+  const nicknameInput = $('profileNicknameInput');
+  if (nicknameInput) nicknameInput.value = authSession?.user?.user_metadata?.nickname || novaFirebaseUser?.displayName || '';
   $('settingsHeading').textContent = authSession?.user ? 'Аккаунт подключён' : 'Вход в NOVA AI';
   $('settingsModal').classList.add('show');
   $('settingsModal').setAttribute('aria-hidden', 'false');
@@ -546,8 +555,13 @@ function updateAuthUI(session) {
     authEntry.title = signedIn ? 'Мой аккаунт' : 'Войти / регистрация';
     authEntry.classList.toggle('is-signed-in', signedIn);
   }
-  $('profileName').textContent = signedIn ? (authSession.user.email || 'Мой аккаунт') : 'Моё пространство';
-  $('profileSubtitle').textContent = signedIn ? 'Аккаунт NOVA AI' : 'Войдите в аккаунт';
+  const accountNickname = authSession?.user?.user_metadata?.nickname
+    || novaFirebaseUser?.displayName
+    || (authSession?.user?.email || '').split('@')[0]
+    || 'Мой аккаунт';
+  $('profileName').textContent = signedIn ? accountNickname : 'Моё пространство';
+  $('profileSubtitle').textContent = signedIn ? (authSession.user.email || 'Аккаунт NOVA AI') : 'Войдите в аккаунт';
+  if (nicknameInput && signedIn) nicknameInput.value = accountNickname;
   setApiStatus(signedIn);
   if (signedIn) {
     closeSettings();
@@ -1270,19 +1284,19 @@ function updateSiteCodeCount() {
 function setWorkspace(name) {
   if (busy && name !== activeWorkspace) { showToast('Дождись завершения текущей задачи', 'error'); return; }
   if (name === 'admin' && !window.NOVA_ADMIN_ACCESS) { showToast('Доступно только администратору NOVA AI.', 'error'); return; }
-  const allowed = ['chat','codex','developer','research','compare','tools','agents','plugins','plans','admin'];
+  const allowed = ['chat','codex','developer','research','compare','tools','agents','plugins','plans','contacts','admin'];
   activeWorkspace = allowed.includes(name) ? name : 'chat';
-  const map = { codex:'codexWorkspace', developer:'developerWorkspace', research:'researchWorkspace', compare:'compareWorkspace', tools:'toolsWorkspace', agents:'agentsWorkspace', plugins:'pluginsWorkspace', plans:'plansWorkspace', admin:'adminWorkspace' };
+  const map = { codex:'codexWorkspace', developer:'developerWorkspace', research:'researchWorkspace', compare:'compareWorkspace', tools:'toolsWorkspace', agents:'agentsWorkspace', plugins:'pluginsWorkspace', plans:'plansWorkspace', contacts:'contactsWorkspace', admin:'adminWorkspace' };
   const isChat = activeWorkspace === 'chat';
   $('conversation').hidden = !isChat;
   $('composerArea').hidden = !isChat;
   Object.entries(map).forEach(([key,id]) => { const node=$(id); if(node) node.hidden = activeWorkspace !== key; });
-  ['navChat','navCodex','navDeveloper','navResearch','navCompare','navTools','navAgents','navPlugins','navPlans','navAdmin','sidebarAdminLink'].forEach(id => $(id)?.classList.remove('active'));
-  const nav = { chat:'navChat',codex:'navCodex',developer:'navDeveloper',research:'navResearch',compare:'navCompare',tools:'navTools',agents:'navAgents',plugins:'navPlugins',plans:'navPlans',admin:'navAdmin' }[activeWorkspace];
+  ['navChat','navCodex','navDeveloper','navResearch','navCompare','navTools','navAgents','navPlugins','navPlans','navContacts','navAdmin','sidebarAdminLink'].forEach(id => $(id)?.classList.remove('active'));
+  const nav = { chat:'navChat',codex:'navCodex',developer:'navDeveloper',research:'navResearch',compare:'navCompare',tools:'navTools',agents:'navAgents',plugins:'navPlugins',plans:'navPlans',contacts:'navContacts',admin:'navAdmin' }[activeWorkspace];
   if(nav) $(nav)?.classList.add('active');
   if (activeWorkspace === 'admin') $('sidebarAdminLink')?.classList.add('active');
-  $('workspaceEyebrow').textContent = ({chat:'ЛИЧНАЯ МАСТЕРСКАЯ',codex:'КОМАНДНОЕ РАБОЧЕЕ ПРОСТРАНСТВО',developer:'DEVELOPER STUDIO',research:'DEEP RESEARCH',compare:'MODEL LAB',tools:'PERSONAL AI SYSTEM',agents:'AGENT STUDIO',plugins:'PLUGIN MARKETPLACE',plans:'ТАРИФЫ И ПОПОЛНЕНИЕ',admin:'ADMIN CONTROL CENTER'})[activeWorkspace];
-  $('chatTitle').textContent = ({chat:activeChatId?(conversations.find(c=>c.id===activeChatId)?.title||'Диалог'):'Новый диалог',codex:'NOVA CODEX',developer:'NOVA Developer Studio',research:'NOVA Deep Research',compare:'NOVA Model Lab',tools:'NOVA AI Tools',agents:'NOVA Agents',plugins:'NOVA Plugins',plans:'Тарифы NOVA AI',admin:'NOVA Control Center'})[activeWorkspace];
+  $('workspaceEyebrow').textContent = ({chat:'ЧАТ',codex:'КОМАНДНОЕ РАБОЧЕЕ ПРОСТРАНСТВО',developer:'DEVELOPER STUDIO',research:'DEEP RESEARCH',compare:'MODEL LAB',tools:'PERSONAL AI SYSTEM',agents:'AGENT STUDIO',plugins:'PLUGIN MARKETPLACE',plans:'ТАРИФЫ И ПОПОЛНЕНИЕ',contacts:'КОНТАКТЫ И ДОКУМЕНТЫ',admin:'ADMIN CONTROL CENTER'})[activeWorkspace];
+  $('chatTitle').textContent = ({chat:activeChatId?(conversations.find(c=>c.id===activeChatId)?.title||'Диалог'):'Новый диалог',codex:'NOVA CODEX',developer:'NOVA Developer Studio',research:'NOVA Deep Research',compare:'NOVA Model Lab',tools:'NOVA AI Tools',agents:'NOVA Agents',plugins:'NOVA Plugins',plans:'Тарифы NOVA AI',contacts:'Контакты NOVA AI',admin:'NOVA Control Center'})[activeWorkspace];
   $('renameChat').hidden = !isChat;
   $('exportChat').hidden = !isChat;
   $('modelCurrentHint').textContent = activeWorkspace === 'codex' ? 'Финальная модель синтеза команды' : getModelMeta().tag;
@@ -2042,6 +2056,7 @@ $('navTools').addEventListener('click',()=>setWorkspace('tools'));
 $('navAgents').addEventListener('click',()=>setWorkspace('agents'));
 $('navPlugins').addEventListener('click',()=>setWorkspace('plugins'));
 $('navPlans').addEventListener('click',()=>setWorkspace('plans'));
+$('navContacts').addEventListener('click',()=>setWorkspace('contacts'));
 $('navAdmin').addEventListener('click',()=>setWorkspace('admin'));
 $('sidebarAdminLink').addEventListener('click',()=>setWorkspace('admin'));
 $('agentCreateOpen').addEventListener('click',openAgentModal);
@@ -2134,6 +2149,9 @@ $('authSignIn').addEventListener('click', async () => {
 $('authSignUp').addEventListener('click', async () => {
   const email = authEmailValue();
   const password = $('authPassword').value;
+  let nickname = '';
+  try { nickname = normalizeNovaNickname($('authNickname').value); }
+  catch (error) { $('authStatus').textContent = error.message; $('authNickname').focus(); return; }
   if (!email || !password) { $('authStatus').textContent = 'Введи email и пароль.'; return; }
   if (password.length < 8) { $('authStatus').textContent = 'Пароль должен содержать минимум 8 символов.'; return; }
   const button = $('authSignUp');
@@ -2142,8 +2160,8 @@ $('authSignUp').addEventListener('click', async () => {
   try {
     const { auth } = getFirebase();
     const result = await auth.createUserWithEmailAndPassword(email, password);
-    $('authStatus').textContent = 'Аккаунт создан. Вхожу в NOVA AI…';
-    await exchangeFirebaseSession(result.user);
+    $('authStatus').textContent = 'Аккаунт создан. Сохраняю никнейм…';
+    await exchangeFirebaseSession(result.user, nickname);
   } catch (error) {
     $('authStatus').textContent = authErrorMessage(error, 'Не удалось создать аккаунт.');
   } finally { button.disabled = false; }
@@ -2225,6 +2243,32 @@ $('promoCodeInput').addEventListener('keydown', e => {
     redeemNovaPromo();
   }
 });
+$('profileNicknameSave').addEventListener('click', async () => {
+  const button = $('profileNicknameSave');
+  button.disabled = true;
+  try {
+    const user = novaFirebaseUser || getFirebase().auth.currentUser;
+    const nickname = await persistNovaNickname(user, $('profileNicknameInput').value);
+    showToast('Никнейм обновлён: ' + nickname);
+  } catch (error) {
+    showToast(error?.message || 'Не удалось обновить никнейм.', 'error');
+  } finally { button.disabled = false; }
+});
+$('profileNicknameInput').addEventListener('keydown', event => {
+  if (event.key === 'Enter') { event.preventDefault(); $('profileNicknameSave').click(); }
+});
+$('nicknameSetupSave').addEventListener('click', submitNovaNicknameSetup);
+$('nicknameSetupInput').addEventListener('keydown', event => {
+  if (event.key === 'Enter') { event.preventDefault(); submitNovaNicknameSetup(); }
+});
+$('novaQuotaCard').addEventListener('click', () => {
+  const card = $('novaQuotaCard');
+  const details = $('novaQuotaDetails');
+  const expanded = card.getAttribute('aria-expanded') === 'true';
+  card.setAttribute('aria-expanded', String(!expanded));
+  details.hidden = expanded;
+  $('novaQuotaExpandLabel').firstChild.textContent = expanded ? 'Подробнее о балансе ' : 'Свернуть подробности ';
+});
 $('authSignOut').addEventListener('click', async () => {
   $('authSignOut').disabled = true;
   try {
@@ -2260,6 +2304,43 @@ $('historySearch').addEventListener('input', e => renderHistory(e.target.value))
 $('sendBtn').addEventListener('click', send);
 $('prompt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
 $('prompt').addEventListener('input', e => { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 155) + 'px'; });
+const promptTypewriterBase = 'Напиши, что нужно сделать…';
+let promptTypewriterTimer = 0;
+let promptTypewriterRun = 0;
+function stopPromptTypewriter() {
+  promptTypewriterRun++;
+  if (promptTypewriterTimer) window.clearTimeout(promptTypewriterTimer);
+  promptTypewriterTimer = 0;
+  if (!$('prompt').value) $('prompt').placeholder = promptTypewriterBase;
+}
+function startPromptTypewriter() {
+  stopPromptTypewriter();
+  const field = $('prompt');
+  if (!field || field.value || document.activeElement === field) return;
+  const run = promptTypewriterRun;
+  const phrase = 'Напиши, что нужно сделать…';
+  let index = 0;
+  field.placeholder = '';
+  const tick = () => {
+    if (run !== promptTypewriterRun || field.value || document.activeElement === field) {
+      field.placeholder = promptTypewriterBase;
+      return;
+    }
+    field.placeholder = phrase.slice(0, index++);
+    if (index <= phrase.length) promptTypewriterTimer = window.setTimeout(tick, 37);
+    else promptTypewriterTimer = window.setTimeout(() => {
+      if (run !== promptTypewriterRun || field.value || document.activeElement === field) return;
+      field.placeholder = '';
+      index = 0;
+      promptTypewriterTimer = window.setTimeout(tick, 420);
+    }, 1450);
+  };
+  tick();
+}
+
+$('prompt').addEventListener('focus', stopPromptTypewriter);
+$('prompt').addEventListener('blur', () => { if (!$('prompt').value.trim()) startPromptTypewriter(); });
+$('prompt').addEventListener('input', () => { if ($('prompt').value) stopPromptTypewriter(); else if (document.activeElement !== $('prompt')) startPromptTypewriter(); });
 document.querySelectorAll('.prompt-card').forEach(btn => btn.addEventListener('click', () => { if (btn.dataset.siteMode === 'true') setWebsiteMode(true); $('prompt').value = btn.dataset.prompt; $('prompt').focus(); $('prompt').dispatchEvent(new Event('input')); }));
 $('exportChat').addEventListener('click', async () => {
   if (!history.length) { showToast('В этом диалоге пока нет сообщений', 'error'); return; }
@@ -2275,7 +2356,6 @@ $('sidebarToggle').addEventListener('click', () => $('appShell').classList.toggl
 $('conversation').addEventListener('wheel', cancelConversationAutoScroll, { passive: true });
 $('conversation').addEventListener('touchstart', cancelConversationAutoScroll, { passive: true });
 document.addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); createNewChat(); }
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'l') { e.preventDefault(); $('themeToggle').click(); }
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'b') { e.preventDefault(); $('appShell').classList.toggle('sidebar-collapsed'); }
   if (e.key === 'Escape') { if ($('voiceDictationModal').classList.contains('show')) { closeChatVoiceDialog(); return; } closeSettings(); if ($('modelPickerModal').classList.contains('show')) closeModelPicker(); }
@@ -2287,6 +2367,8 @@ document.addEventListener('keydown', e => {
   applyTheme(savedTheme);
   const savedModel = localStorage.getItem(MODEL_KEY) || localStorage.getItem('nova-model-v3') || localStorage.getItem('nova-model');
   if (savedModel && [...$('modelSelect').options].some(o => o.value === savedModel)) model = savedModel;
-  $('modelSelect').value = model; updateModelLabel(); updateModelDisplay(); loadConversations(); updateSiteCodeCount(); renderCodexTeamGrid(true); $('codexSynthesisName').textContent = getModelName(); setWorkspace('chat');renderNovaMemory();renderAutomations();if(window.nova.isDesktop){devTerminalUnsubscribe=window.nova.onTerminalData(event=>{if(devTerminalSession&&event.id!==devTerminalSession)return;if(!devTerminalSession)devTerminalSession=event.id;if(event.stream==='exit'){appendTerminal('Процесс завершён · код '+event.code,'muted');devTerminalSession=null;$('devTerminalStop').disabled=true}else appendTerminal(event.data,event.stream)})}
+  const startup = $('novaStartupScreen');
+  if (startup) startup.addEventListener('animationend', event => { if (event.target === startup) startup.remove(); }, { once: true });
+  $('modelSelect').value = model; updateModelLabel(); updateModelDisplay(); loadConversations(); updateSiteCodeCount(); renderCodexTeamGrid(true); $('codexSynthesisName').textContent = getModelName(); setWorkspace('chat');renderNovaMemory();renderAutomations();startPromptTypewriter();if(window.nova.isDesktop){devTerminalUnsubscribe=window.nova.onTerminalData(event=>{if(devTerminalSession&&event.id!==devTerminalSession)return;if(!devTerminalSession)devTerminalSession=event.id;if(event.stream==='exit'){appendTerminal('Процесс завершён · код '+event.code,'muted');devTerminalSession=null;$('devTerminalStop').disabled=true}else appendTerminal(event.data,event.stream)})}
   await initializeFirebaseAuth();
 })();
