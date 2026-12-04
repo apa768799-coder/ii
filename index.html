@@ -611,7 +611,7 @@ window.NOVA_SUPABASE_CONFIG = {
             col+=vec3(.34,.82,.58)*spec*.88+vec3(.11,.34,.26)*softSpec*.23;
             col+=vec3(.08,.62,.43)*fresnel*(.42+uActive*.22);
             col+=vec3(.20,.08,.36)*pow(max(n.x,0.),2.)*.22;
-            col+=vec3(.88,1.,.94)*pow(max(dot(n,normalize(vec3(-.55,.78,1.)),0.),0.),190.)*.78;
+            col+=vec3(.88,1.,.94)*pow(max(dot(n,normalize(vec3(-.55,.78,1.))),0.),190.)*.78;
             col=pow(max(col,vec3(0.)),vec3(.88));
             alpha=1.;
           }
