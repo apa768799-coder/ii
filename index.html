@@ -635,7 +635,7 @@ window.NOVA_SUPABASE_CONFIG = {
     const loc=gl.getAttribLocation(program,'aPosition');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
     const uRes=gl.getUniformLocation(program,'uResolution'),uPtr=gl.getUniformLocation(program,'uPointer');
     const uTime=gl.getUniformLocation(program,'uTime'),uActive=gl.getUniformLocation(program,'uActive');
-    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.clearColor(0,0,0,0);
+    gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.clearColor(0,0,0,0);
     stage.classList.add('nova-orb-webgl-ready');
 
     let raf=0,visible=true;
