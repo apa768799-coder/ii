@@ -2308,6 +2308,7 @@ html[data-theme="dark"] .account-nickname-controls input{
 .nova-startup-logo{
   animation:novaLogoGlow 2.2s ease-in-out .18s 1 both;
 }
+.nova-startup-logo{animation-duration:1.35s}
 .nova-startup-wordmark{
   animation:novaWordmarkIn .5s var(--nova-motion-spring) .12s both;
 }
