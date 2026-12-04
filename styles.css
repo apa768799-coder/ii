@@ -2802,3 +2802,6 @@ html[data-theme="dark"] .nano-option select{
   .nano-banana-heading,.nano-banana-create-card,.nano-banana-preview-card,
   .nano-preview-image,.nano-preview-result{animation:none}
 }
+
+.hero-about-link{display:inline-flex;align-items:center;min-height:39px;padding:0 3px;color:#718b80;font-size:10px;font-weight:700;text-decoration:none;transition:color .18s,transform .18s}
+.hero-about-link:hover{color:#168b63;transform:translateY(-1px)}
