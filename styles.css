@@ -1178,3 +1178,16 @@ html[data-theme="light"] .nova-orb-hint{color:#718c7c}
 @media(max-width:760px){.hero-art.nova-orb-stage{width:min(82vw,320px);height:245px;flex:0 0 auto;align-self:center;margin:0 auto 8px;order:-1}}
 @media(max-height:740px) and (min-width:761px){.hero-art.nova-orb-stage{height:245px;flex-basis:min(34vw,320px)}}
 @media(prefers-reduced-motion:reduce){.nova-orb-ring,.nova-orb-speaking .nova-orb-status-dot{animation:none!important}.nova-orb-fallback{transition:none}}
+
+
+/* Dedicated sign-in / registration entry in the NOVA top bar */
+.auth-entry-button{height:35px;display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;padding:0 12px;border:1px solid #65bd91;border-radius:10px;background:linear-gradient(112deg,#a8eac2,#72cda0);color:#163326;font:750 10px inherit;white-space:nowrap;cursor:pointer;box-shadow:0 5px 18px rgba(67,184,126,.13);transition:transform .16s,filter .16s,box-shadow .16s}
+.auth-entry-button:hover{filter:brightness(1.05);transform:translateY(-1px);box-shadow:0 7px 22px rgba(67,184,126,.2)}
+.auth-entry-button:focus-visible{outline:2px solid #7edbad;outline-offset:3px}
+.auth-entry-icon{font-size:14px;line-height:1}
+.auth-entry-short-label{display:none}
+.auth-entry-button.is-signed-in{background:linear-gradient(112deg,#243d31,#1c312c);border-color:#426f55;color:#bce9cc;box-shadow:none}
+html[data-theme="light"] .auth-entry-button.is-signed-in{background:linear-gradient(112deg,#e8f5eb,#d9eee1);border-color:#bdd9c4;color:#285d3c}
+@media(max-width:820px){.auth-entry-button{height:33px;padding:0 9px;gap:6px;font-size:9px}}
+@media(max-width:560px){.auth-entry-button{height:30px;min-width:61px;padding:0 8px;gap:5px;border-radius:8px;font-size:8px}.auth-entry-label{display:none}.auth-entry-short-label{display:inline}.auth-entry-icon{font-size:12px}}
+@media(max-width:370px){.auth-entry-button{min-width:54px;padding:0 6px}.auth-entry-icon{display:none}}
