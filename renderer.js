@@ -884,7 +884,186 @@ function formatText(text) {
   });
   return { html: safe, codeBlocks };
 }
-function scrollToBottom() { $('conversation').scrollTop = $('conversation').scrollHeight; }
+let conversationScrollFrame = 0;
+function scrollToBottom() {
+  const panel = $('conversation');
+  if (!panel) return;
+  if (conversationScrollFrame) cancelAnimationFrame(conversationScrollFrame);
+  const startTop = panel.scrollTop;
+  const initialTarget = Math.max(0, panel.scrollHeight - panel.clientHeight);
+  const distance = initialTarget - startTop;
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (reducedMotion || Math.abs(distance) < 12) {
+    panel.scrollTop = initialTarget;
+    conversationScrollFrame = 0;
+    return;
+  }
+  const duration = Math.min(1050, Math.max(620, Math.abs(distance) * 0.24));
+  const startedAt = performance.now();
+  function animateScroll(now) {
+    const progress = Math.min(1, (now - startedAt) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const target = Math.max(0, panel.scrollHeight - panel.clientHeight);
+    panel.scrollTop = startTop + (target - startTop) * eased;
+    if (progress < 1) conversationScrollFrame = requestAnimationFrame(animateScroll);
+    else { panel.scrollTop = Math.max(0, panel.scrollHeight - panel.clientHeight); conversationScrollFrame = 0; }
+  }
+  conversationScrollFrame = requestAnimationFrame(animateScroll);
+}
+function cancelConversationAutoScroll() {
+  if (conversationScrollFrame) cancelAnimationFrame(conversationScrollFrame);
+  conversationScrollFrame = 0;
+}
+
+let chatVoiceRecognition = null;
+let chatVoiceSessionId = 0;
+let chatVoiceFinalTranscript = '';
+let chatVoiceInterimTranscript = '';
+
+function setChatVoiceStatus(message, isError = false) {
+  const status = $('voiceDictationStatus');
+  status.textContent = message;
+  status.classList.toggle('is-error', isError);
+}
+function renderChatVoiceTranscript() {
+  const transcript = [chatVoiceFinalTranscript, chatVoiceInterimTranscript].filter(Boolean).join(' ').trim();
+  const target = $('voiceTranscript');
+  target.textContent = transcript || 'Распознанный текст появится здесь';
+  target.classList.toggle('is-empty', !transcript);
+  $('voiceSend').disabled = !chatVoiceFinalTranscript.trim();
+}
+function closeChatVoiceDialog() {
+  chatVoiceSessionId++;
+  const active = chatVoiceRecognition;
+  chatVoiceRecognition = null;
+  if (active) { try { active.abort(); } catch { /* recognition may already have ended */ } }
+  $('voiceDictationModal').classList.remove('show', 'is-listening');
+  $('voiceDictationModal').setAttribute('aria-hidden', 'true');
+  $('voiceBtn').classList.remove('recording');
+}
+async function startChatVoiceDictation() {
+  const modal = $('voiceDictationModal');
+  const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const sessionId = ++chatVoiceSessionId;
+  if (chatVoiceRecognition) { try { chatVoiceRecognition.abort(); } catch { /* ignore an ended session */ } }
+  chatVoiceRecognition = null;
+  chatVoiceFinalTranscript = '';
+  chatVoiceInterimTranscript = '';
+  renderChatVoiceTranscript();
+  setChatVoiceStatus('Подключаем микрофон…');
+  modal.classList.add('show');
+  modal.classList.remove('is-listening');
+  modal.setAttribute('aria-hidden', 'false');
+  $('voiceBtn').classList.add('recording');
+
+  if (!window.isSecureContext && location.hostname !== 'localhost') {
+    setChatVoiceStatus('Голосовой ввод требует защищённого HTTPS-соединения.', true);
+    $('voiceBtn').classList.remove('recording');
+    return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia) {
+    setChatVoiceStatus('Браузер не предоставляет доступ к микрофону.', true);
+    $('voiceBtn').classList.remove('recording');
+    return;
+  }
+  if (!SpeechRecognitionCtor) {
+    setChatVoiceStatus('Распознавание речи не поддерживается этим браузером. Попробуйте актуальный Chrome или Edge.', true);
+    $('voiceBtn').classList.remove('recording');
+    return;
+  }
+
+  let permissionStream;
+  try {
+    permissionStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+    permissionStream.getTracks().forEach(track => track.stop());
+  } catch (error) {
+    if (sessionId !== chatVoiceSessionId) return;
+    const messages = {
+      NotAllowedError: 'Доступ к микрофону запрещён. Разрешите микрофон в настройках сайта рядом с адресной строкой.',
+      PermissionDeniedError: 'Доступ к микрофону запрещён в браузере или Windows.',
+      NotFoundError: 'Микрофон не найден. Подключите устройство и проверьте настройки Windows.',
+      NotReadableError: 'Микрофон занят другой программой. Закройте приложения, которые используют звук.'
+    };
+    setChatVoiceStatus(messages[error.name] || ('Не удалось открыть микрофон: ' + (error.message || error.name)), true);
+    $('voiceBtn').classList.remove('recording');
+    return;
+  }
+  if (sessionId !== chatVoiceSessionId) return;
+
+  let instance;
+  try {
+    instance = new SpeechRecognitionCtor();
+    chatVoiceRecognition = instance;
+    instance.lang = 'ru-RU';
+    instance.interimResults = true;
+    instance.continuous = true;
+    instance.maxAlternatives = 1;
+    instance.onstart = () => {
+      if (sessionId !== chatVoiceSessionId) return;
+      modal.classList.add('is-listening');
+      setChatVoiceStatus('Слушаю вас… Говорите в обычном темпе.');
+    };
+    instance.onresult = event => {
+      if (sessionId !== chatVoiceSessionId) return;
+      const finalParts = [];
+      const interimParts = [];
+      for (let i = 0; i < event.results.length; i++) {
+        const result = event.results[i];
+        const transcript = result?.[0]?.transcript?.trim();
+        if (!transcript) continue;
+        if (result.isFinal) finalParts.push(transcript);
+        else interimParts.push(transcript);
+      }
+      chatVoiceFinalTranscript = finalParts.join(' ').trim();
+      chatVoiceInterimTranscript = interimParts.join(' ').trim();
+      renderChatVoiceTranscript();
+      if (chatVoiceFinalTranscript) setChatVoiceStatus('Текст распознан. Можно продолжить говорить или отправить.');
+    };
+    instance.onerror = event => {
+      if (sessionId !== chatVoiceSessionId || event.error === 'aborted') return;
+      const messages = {
+        'not-allowed': 'Браузер запретил распознавание. Проверьте разрешение микрофона.',
+        'service-not-allowed': 'Сервис распознавания речи недоступен в этом браузере.',
+        'audio-capture': 'Не удалось получить звук с микрофона.',
+        'no-speech': 'Речь не обнаружена. Попробуйте говорить чуть громче.',
+        'network': 'Сервис распознавания не отвечает. Проверьте интернет и попробуйте ещё раз.'
+      };
+      setChatVoiceStatus(messages[event.error] || ('Ошибка распознавания: ' + event.error), true);
+    };
+    instance.onend = () => {
+      if (sessionId !== chatVoiceSessionId) return;
+      if (chatVoiceRecognition === instance) chatVoiceRecognition = null;
+      modal.classList.remove('is-listening');
+      $('voiceBtn').classList.remove('recording');
+      if (chatVoiceFinalTranscript.trim()) {
+        setChatVoiceStatus('Готово. Проверьте текст и нажмите «Отправить».');
+      } else {
+        setChatVoiceStatus('Запись завершена без распознанного текста. Нажмите «Отмена» и попробуйте ещё раз.', true);
+      }
+    };
+    instance.start();
+  } catch (error) {
+    if (chatVoiceRecognition === instance) chatVoiceRecognition = null;
+    modal.classList.remove('is-listening');
+    $('voiceBtn').classList.remove('recording');
+    setChatVoiceStatus('Не удалось запустить голосовой ввод: ' + (error.message || 'ошибка браузера'), true);
+  }
+}
+function sendChatVoiceTranscript() {
+  const transcript = chatVoiceFinalTranscript.trim();
+  if (!transcript) {
+    setChatVoiceStatus('Сначала произнесите запрос, чтобы появился распознанный текст.', true);
+    return;
+  }
+  const prompt = $('prompt');
+  prompt.value = [prompt.value.trim(), transcript].filter(Boolean).join(prompt.value.trim() ? ' ' : '');
+  prompt.dispatchEvent(new Event('input', { bubbles: true }));
+  closeChatVoiceDialog();
+  prompt.focus();
+  send();
+}
 function addMessage(role, text, options = {}) {
   $('welcome').style.display = 'none';
   const wrap = document.createElement('article');
@@ -1503,6 +1682,28 @@ async function runResearch(){const input=$('researchPrompt').value.trim();if(!in
 function renderCompareCard(item){const card=document.createElement('article');card.className='compare-card';const head=document.createElement('header');const name=document.createElement('span');name.textContent=item.name;const meta=document.createElement('small');meta.textContent=item.status==='ok'?item.ms+' мс':'Ошибка';head.append(name,meta);const body=document.createElement('p');body.textContent=item.answer||item.error;card.append(head,body);return card}
 async function runModelComparison(){const prompt=$('comparePrompt').value.trim();if(!prompt)return showToast('Введи тестовое задание','error');if(!confirm('Запустить до 24 запросов к моделям? Это может расходовать квоты моделей.'))return;busy=true;$('compareRun').disabled=true;const host=$('compareResults');host.innerHTML='';const results=[];const queue=[...MODEL_GUIDE];let finished=0;$('compareProgress').textContent='0 / 24 завершено';const workers=Array.from({length:4},async()=>{while(queue.length){const item=queue.shift();const start=performance.now();try{const answer=await invokeNovaModel(item.id,[systemPrompt,{role:'user',content:prompt}]);results.push({id:item.id,name:item.name,status:'ok',ms:Math.round(performance.now()-start),answer})}catch(e){results.push({id:item.id,name:item.name,status:'error',ms:Math.round(performance.now()-start),error:e.message||'Недоступна'})}finished++;$('compareProgress').textContent=finished+' / 24 завершено';host.replaceChildren(...results.sort((a,b)=>MODEL_GUIDE.findIndex(x=>x.id===a.id)-MODEL_GUIDE.findIndex(x=>x.id===b.id)).map(renderCompareCard))}});try{await Promise.all(workers)}finally{busy=false;$('compareRun').disabled=false;$('compareProgress').textContent=results.filter(x=>x.status==='ok').length+' успешно · '+results.filter(x=>x.status!=='ok').length+' ошибок'}}
 function renderAnalysisFileList(){const host=$('analysisFileList');host.innerHTML='';analysisFiles.forEach((f,i)=>{const row=document.createElement('div');row.className='memory-entry';const span=document.createElement('span');span.textContent=f.name+' · '+Math.round(f.size/1024)+' КБ';const del=document.createElement('button');del.textContent='×';del.onclick=()=>{analysisFiles.splice(i,1);renderAnalysisFileList()};row.append(span,del);host.append(row)})}
+const NOVA_LAZY_SCRIPT_PROMISES = new Map();
+function loadNovaExternalScript(src, globalName) {
+  if (window[globalName]) return Promise.resolve(window[globalName]);
+  if (NOVA_LAZY_SCRIPT_PROMISES.has(src)) return NOVA_LAZY_SCRIPT_PROMISES.get(src);
+  const promise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.async = true;
+    script.onload = () => {
+      if (window[globalName]) resolve(window[globalName]);
+      else reject(new Error('Библиотека загрузилась, но не предоставила ' + globalName + '.'));
+    };
+    script.onerror = () => {
+      script.remove();
+      NOVA_LAZY_SCRIPT_PROMISES.delete(src);
+      reject(new Error('Не удалось загрузить библиотеку. Проверьте интернет и повторите попытку.'));
+    };
+    document.head.appendChild(script);
+  });
+  NOVA_LAZY_SCRIPT_PROMISES.set(src, promise);
+  return promise;
+}
 async function readAnalysisFiles(list){
  const allowedText=['txt','md','json','csv','js','ts','py','html','css','xml','sql','gd','log'];
  for(const file of list){
@@ -1511,7 +1712,7 @@ async function readAnalysisFiles(list){
   try{
    if(allowedText.includes(ext)){analysisFiles.push({name:file.name,size:file.size,type:'text',content:(await file.text()).slice(0,100000)})}
    else if(ext==='pdf'){
-    if(!window.pdfjsLib)throw new Error('PDF.js не загрузился. Проверь интернет.');
+    if(!window.pdfjsLib)await loadNovaExternalScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js','pdfjsLib');\n    if(!window.pdfjsLib)throw new Error('PDF.js не загрузился. Проверь интернет.');
     window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
     const pdf=await window.pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
     const pages=[];
@@ -1521,7 +1722,7 @@ async function readAnalysisFiles(list){
     }
     analysisFiles.push({name:file.name,size:file.size,type:'text',content:pages.join('\n').slice(0,100000)});
    }else if(ext==='docx'){
-    if(!window.mammoth)throw new Error('DOCX reader не загрузился. Проверь интернет.');
+    if(!window.mammoth)await loadNovaExternalScript('https://cdn.jsdelivr.net/npm/mammoth@1.9.0/mammoth.browser.min.js','mammoth');\n    if(!window.mammoth)throw new Error('DOCX reader не загрузился. Проверь интернет.');
     const result=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
     analysisFiles.push({name:file.name,size:file.size,type:'text',content:result.value.slice(0,100000)});
    }else if(['png','jpg','jpeg','webp'].includes(ext)){
@@ -1683,7 +1884,7 @@ $('themeToggle').addEventListener('click', () => {
   try { localStorage.setItem(THEME_KEY, next); } catch { showToast('Не удалось сохранить настройку темы', 'error'); }
   showToast(next === 'light' ? 'Светлая тема включена' : 'Тёмная тема включена');
 });
-$('navChat').addEventListener('click', () => setWorkspace('chat'));
+$('navChat').addEventListener('click', () => setWorkspace('chat'));\n$('brandHomeLink').addEventListener('click', event => { event.preventDefault(); setWorkspace('chat'); });
 $('navCodex').addEventListener('click', () => setWorkspace('codex'));
 $('codexRunBtn').addEventListener('click', runCodexWorkspace);
 $('codexTask').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runCodexWorkspace(); } });
@@ -1926,22 +2127,17 @@ $('exportChat').addEventListener('click', async () => {
   const content = `# ${$('chatTitle').textContent}\n\n` + history.map(m => `## ${m.role === 'user' ? 'Я' : 'NOVA'}\n\n${m.content}`).join('\n\n---\n\n');
   await window.nova.saveFile({ name: 'nova-conversation.md', content });
 });
-$('voiceBtn').addEventListener('click', () => {
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognition) { showToast('Голосовой ввод не поддерживается этой версией Chromium. Используй диктовку Windows.', 'error'); return; }
-  if (recognition) { recognition.stop(); recognition = null; $('voiceBtn').classList.remove('recording'); return; }
-  recognition = new SpeechRecognition(); recognition.lang = 'ru-RU'; recognition.interimResults = false;
-  recognition.onresult = e => { $('prompt').value += ($('prompt').value ? ' ' : '') + e.results[0][0].transcript; $('prompt').dispatchEvent(new Event('input')); };
-  recognition.onend = () => { $('voiceBtn').classList.remove('recording'); recognition = null; };
-  recognition.onerror = () => { $('voiceBtn').classList.remove('recording'); recognition = null; showToast('Не удалось распознать речь. Проверь микрофон.', 'error'); };
-  $('voiceBtn').classList.add('recording'); recognition.start();
-});
-$('sidebarToggle').addEventListener('click', () => $('appShell').classList.toggle('sidebar-collapsed'));
+$('voiceBtn').addEventListener('click', startChatVoiceDictation);
+$('voiceCancel').addEventListener('click', closeChatVoiceDialog);
+$('voiceClose').addEventListener('click', closeChatVoiceDialog);
+$('voiceSend').addEventListener('click', sendChatVoiceTranscript);
+$('voiceDictationModal').addEventListener('click', event => { if (event.target === $('voiceDictationModal')) closeChatVoiceDialog(); });
+$('sidebarToggle').addEventListener('click', () => $('appShell').classList.toggle('sidebar-collapsed'));\n$('conversation').addEventListener('wheel', cancelConversationAutoScroll, { passive: true });\n$('conversation').addEventListener('touchstart', cancelConversationAutoScroll, { passive: true });
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); createNewChat(); }
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'l') { e.preventDefault(); $('themeToggle').click(); }
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'b') { e.preventDefault(); $('appShell').classList.toggle('sidebar-collapsed'); }
-  if (e.key === 'Escape') { closeSettings(); if ($('modelPickerModal').classList.contains('show')) closeModelPicker(); }
+  if (e.key === 'Escape') { if ($('voiceDictationModal').classList.contains('show')) { closeChatVoiceDialog(); return; } closeSettings(); if ($('modelPickerModal').classList.contains('show')) closeModelPicker(); }
 });
 
 (async function init() {
