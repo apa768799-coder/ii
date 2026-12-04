@@ -1,5 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
-:root{color-scheme:dark;--bg:#0b1015;--sidebar:#10171e;--surface:#151e26;--surface-2:#1a2630;--line:#26343e;--line-soft:#1d2a33;--text:#edf3f4;--muted:#9aaab0;--subtle:#6c7c83;--accent:#a8efd0;--accent-strong:#6ed7ad;--blue:#9cb9d8;--radius:16px;--font:'DM Sans',Inter,'Segoe UI',sans-serif;--display:'Manrope',var(--font)}
+
+:root{color-scheme:dark;--bg:#0b1015;--sidebar:#10171e;--surface:#151e26;--surface-2:#1a2630;--line:#26343e;--line-soft:#1d2a33;--text:#edf3f4;--muted:#9aaab0;--subtle:#6c7c83;--accent:#a8efd0;--accent-strong:#6ed7ad;--blue:#9cb9d8;--radius:16px;--font:'Rubik',Inter,'Segoe UI',sans-serif;--display:'Manrope','Rubik',var(--font)}
 *{box-sizing:border-box}html,body{height:100%;margin:0}body{background:var(--bg);color:var(--text);font-family:var(--font);overflow:hidden}button,input,textarea,select{font:inherit}button{color:inherit}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #8de3c0;outline-offset:2px}.app-shell{height:100vh;min-height:620px;display:flex;background:var(--bg)}
 .sidebar{width:268px;flex:0 0 268px;background:var(--sidebar);border-right:1px solid #202d35;padding:23px 15px 13px;display:flex;flex-direction:column;min-height:0;transition:width .22s ease,flex-basis .22s ease,padding .22s ease}.brand-row{display:flex;align-items:center;gap:11px;padding:0 8px 26px}.brand-mark{width:39px;height:39px;flex:0 0 39px;border-radius:13px;background:linear-gradient(145deg,#b7f2d9,#68cba6 78%);display:grid;place-items:center;box-shadow:0 7px 25px #66c9a32c}.brand-mark svg{width:27px;height:27px;fill:none;stroke:#10221d;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}.brand-copy strong{display:block;font:800 17px var(--display);letter-spacing:1px;color:#f1f6f5}.brand-copy strong span{color:var(--accent);margin-left:3px}.brand-copy small{display:block;font-size:8px;letter-spacing:1.5px;color:#71858b;margin-top:3px}.version-tag{margin-left:auto;color:#71858b;font-size:9px;border:1px solid #2c3b44;border-radius:6px;padding:3px 5px}
 .new-chat-btn{height:43px;display:flex;align-items:center;gap:10px;padding:0 12px;border:1px solid #436f60;border-radius:10px;background:linear-gradient(105deg,#1b3d32,#183129);color:#e6fff4;font-weight:600;font-size:12px;text-align:left;cursor:pointer;transition:.18s}.new-chat-btn:hover{border-color:#7bd9b4;background:linear-gradient(105deg,#234a3d,#1c3b30);transform:translateY(-1px)}.plus-icon{font-size:20px;font-weight:400;color:#9be6c3;line-height:0}.new-chat-btn kbd{margin-left:auto;color:#87b7a1;font:10px var(--font);border:1px solid #466858;border-radius:5px;padding:3px 5px}
@@ -1605,3 +1605,349 @@ html,body{
 /* Keep long conversations scrollable inside the chat panel; the home view stays fixed. */
 .conversation{overflow:auto;overscroll-behavior:contain}
 .conversation:has(#welcome:not([style*="display: none"])){overflow:hidden;overscroll-behavior:none}
+
+
+/* NOVA design system refinement — Rubik typography and restrained motion */
+.brand-home-link{
+  color:inherit;
+  text-decoration:none;
+  cursor:pointer;
+  border-radius:12px;
+  transition:background-color .2s ease,transform .24s cubic-bezier(.2,.8,.2,1);
+}
+.brand-home-link:hover{background:rgba(117,190,151,.08);transform:translateY(-1px)}
+.brand-home-link:focus-visible{outline:2px solid #67bf91;outline-offset:3px}
+.brand-home-link .brand-mark{flex:0 0 39px;min-width:39px}
+.brand-home-link .brand-copy{min-width:0}
+.brand-home-link .brand-copy strong{white-space:nowrap}
+
+:where(button,a,input,textarea,select){
+  -webkit-tap-highlight-color:transparent;
+}
+:where(button,a):focus-visible{
+  outline:2px solid rgba(86,178,129,.78);
+  outline-offset:3px;
+}
+:where(button,a):not(.brand-home-link){
+  transition:background-color .2s ease,border-color .2s ease,color .2s ease,
+             box-shadow .22s ease,transform .22s cubic-bezier(.2,.8,.2,1),
+             opacity .2s ease;
+}
+.workspace-tab{font-weight:750;letter-spacing:.015em}
+.workspace-tab:hover{transform:translateY(-1px)}
+.sidebar-settings{font-weight:600}
+.prompt-card{transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .25s ease,border-color .25s ease,background .25s ease}
+.prompt-card:hover{box-shadow:0 12px 28px rgba(27,75,52,.09)}
+.composer-card{transition:border-color .25s ease,box-shadow .25s ease,background .25s ease}
+.message{animation:messageIn .34s cubic-bezier(.2,.75,.25,1) both}
+.bubble{transition:border-color .2s ease,background-color .2s ease}
+.model-modal-backdrop,.modal-backdrop,.voice-dictation-backdrop{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.main-area>section:not([hidden]){
+  animation:novaWorkspaceReveal .34s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes novaWorkspaceReveal{
+  from{opacity:0;transform:translateY(8px) scale(.997)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
+/* Readable compact labels — no hairline microcopy */
+:where(.tiny-label,.section-count,.history-label,.history-empty,.provider-copy small,
+.profile-info small,.profile-version,.composer-hint,.composer-disclaimer,.tool-status,
+.admin-status,.model-dialog-eyebrow,.model-card-tag,.model-card-hint,.dev-eyebrow,
+.tool-heading p,.tool-card p,.auth-status,.privacy-line){
+  font-weight:650!important;
+  letter-spacing:.025em;
+}
+:where(.brand-copy small,.version-tag,.provider-copy small,.profile-info small){
+  line-height:1.35;
+}
+.topbar-title strong,.workspace-tab,.auth-entry-button,.model-picker-copy strong{
+  font-family:var(--font);
+  font-weight:750;
+}
+.hero-kicker,.welcome-screen h1,.section-intro h2,.settings-dialog h2{
+  font-family:var(--display);
+}
+
+/* Sidebar identity rows keep the NOVA mark and account text from compressing. */
+.sidebar-footer{
+  width:100%;
+  min-width:0;
+  flex:0 0 auto;
+  margin-top:auto;
+}
+.provider-row,.profile-row{
+  width:100%;
+  min-width:0;
+  display:grid;
+  grid-template-columns:34px minmax(0,1fr) auto;
+  align-items:center;
+  gap:10px;
+}
+.provider-row{padding:3px 4px 11px}
+.profile-row{padding:11px 4px 3px}
+.provider-mark,.profile-avatar{
+  width:34px;
+  height:34px;
+  min-width:34px;
+  flex:0 0 34px;
+  border-radius:11px;
+}
+.provider-copy,.profile-info{
+  min-width:0;
+  width:100%;
+  overflow:hidden;
+}
+.provider-copy strong,.provider-copy small,.profile-info strong,.profile-info small{
+  display:block;
+  min-width:0;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.provider-indicator{justify-self:end}
+.profile-version{white-space:nowrap;justify-self:end}
+
+/* Centre-screen speech-to-text panel */
+.voice-dictation-backdrop{
+  position:fixed;
+  inset:0;
+  z-index:120;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:22px;
+  background:rgba(9,18,16,.48);
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transition:opacity .24s ease,visibility .24s ease;
+}
+.voice-dictation-backdrop.show{
+  opacity:1;
+  visibility:visible;
+  pointer-events:auto;
+}
+.voice-dictation-dialog{
+  position:relative;
+  width:min(100%,480px);
+  padding:38px 34px 25px;
+  border:1px solid rgba(120,165,139,.25);
+  border-radius:26px;
+  background:linear-gradient(155deg,#ffffff 0%,#f7fbf8 58%,#f1f7f3 100%);
+  color:#1e3027;
+  box-shadow:0 32px 100px rgba(8,28,17,.26),inset 0 1px 0 rgba(255,255,255,.9);
+  text-align:center;
+  transform:translateY(18px) scale(.975);
+  transition:transform .32s cubic-bezier(.2,.8,.2,1);
+}
+.voice-dictation-backdrop.show .voice-dictation-dialog{transform:translateY(0) scale(1)}
+.voice-dialog-close{
+  position:absolute;
+  top:15px;
+  right:15px;
+  width:34px;height:34px;
+  border:1px solid #e1e9e3;
+  border-radius:11px;
+  background:#fff;
+  color:#718079;
+  font-size:21px;
+  cursor:pointer;
+}
+.voice-dialog-symbol{
+  position:relative;
+  width:66px;height:66px;
+  display:grid;place-items:center;
+  margin:0 auto 17px;
+  border:1px solid #cfe7d7;
+  border-radius:22px;
+  background:linear-gradient(145deg,#e9f8ee,#d8f1e2);
+  box-shadow:0 12px 28px rgba(59,159,102,.12);
+}
+.voice-dialog-symbol span{
+  width:17px;height:25px;
+  border:2.5px solid #208454;
+  border-radius:10px;
+}
+.voice-dialog-symbol i{
+  position:absolute;
+  left:50%;bottom:14px;
+  width:32px;height:18px;
+  border:2px solid #208454;
+  border-top:0;border-radius:0 0 18px 18px;
+  transform:translateX(-50%);
+}
+.voice-dialog-eyebrow{
+  color:#43835f;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:1.5px;
+}
+.voice-dictation-dialog h2{
+  margin:9px 0 8px;
+  color:#1c3025;
+  font:800 30px/1.15 var(--display);
+  letter-spacing:-.8px;
+}
+.voice-dictation-dialog>p{
+  max-width:365px;
+  margin:0 auto;
+  color:#718078;
+  font-size:13px;
+  line-height:1.65;
+}
+.voice-wave{
+  height:56px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  margin:20px auto 14px;
+}
+.voice-wave i{
+  width:4px;height:12px;
+  border-radius:99px;
+  background:linear-gradient(180deg,#9bdbb3,#318c5e);
+  opacity:.45;
+  transform:scaleY(.5);
+}
+.voice-dictation-backdrop.is-listening .voice-wave i{animation:novaVoiceWave .78s ease-in-out infinite alternate;opacity:1}
+.voice-wave i:nth-child(2n){animation-delay:-.28s}
+.voice-wave i:nth-child(3n){animation-delay:-.52s}
+.voice-wave i:nth-child(4n){animation-delay:-.12s}
+@keyframes novaVoiceWave{from{transform:scaleY(.45)}to{transform:scaleY(2.4)}}
+.voice-dictation-status{
+  min-height:22px;
+  color:#34845a;
+  font-size:12px;
+  font-weight:750;
+}
+.voice-dictation-status.is-error{color:#b94f4a}
+.voice-transcript{
+  min-height:66px;
+  max-height:130px;
+  overflow:auto;
+  margin:14px 0 18px;
+  padding:13px 15px;
+  border:1px solid #e0eae2;
+  border-radius:14px;
+  background:rgba(255,255,255,.78);
+  color:#405247;
+  font-size:14px;
+  font-weight:550;
+  line-height:1.6;
+  text-align:left;
+  overflow-wrap:anywhere;
+}
+.voice-transcript.is-empty{color:#a1ada5}
+.voice-modal-actions{
+  display:grid;
+  grid-template-columns:1fr 1.15fr;
+  gap:10px;
+}
+.voice-cancel-button,.voice-send-button{
+  height:46px;
+  border-radius:13px;
+  font:750 13px var(--font);
+  cursor:pointer;
+}
+.voice-cancel-button{
+  border:1px solid #dce6de;
+  background:#fff;
+  color:#5f7065;
+}
+.voice-send-button{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:16px;
+  border:1px solid #78c89a;
+  background:linear-gradient(115deg,#a9e9c1,#70c994);
+  color:#153b27;
+  box-shadow:0 8px 20px rgba(67,174,111,.15);
+}
+.voice-send-button b{
+  width:22px;height:22px;
+  display:grid;place-items:center;
+  border-radius:7px;
+  background:rgba(255,255,255,.4);
+  font-size:15px;
+}
+.voice-send-button:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
+.voice-dialog-footnote{
+  margin-top:14px!important;
+  color:#98a49c!important;
+  font-size:10px!important;
+}
+html[data-theme="dark"] .voice-dictation-dialog{
+  background:linear-gradient(155deg,#18251f 0%,#121e19 100%);
+  border-color:#385445;
+  color:#edf5ef;
+}
+html[data-theme="dark"] .voice-dialog-close,
+html[data-theme="dark"] .voice-cancel-button{
+  background:#1e2c25;border-color:#3a4b3e;color:#b9c9bd;
+}
+html[data-theme="dark"] .voice-dictation-dialog h2{color:#f0f7f1}
+html[data-theme="dark"] .voice-dictation-dialog>p{color:#a6b6aa}
+html[data-theme="dark"] .voice-transcript{background:#101a15;border-color:#35483a;color:#dce9df}
+html[data-theme="dark"] .voice-transcript.is-empty{color:#7f9184}
+@media(max-width:520px){
+  .voice-dictation-backdrop{padding:14px}
+  .voice-dictation-dialog{padding:32px 19px 21px;border-radius:22px}
+  .voice-dictation-dialog h2{font-size:26px}
+}
+
+/* Extra floating 3D geometry around the NOVA orb — subtle, low-contrast glass. */
+.nova-orb-stage{perspective:1050px;transform-style:preserve-3d}
+.nova-orb-gyro{
+  position:absolute;z-index:5;right:24%;top:12%;
+  width:42px;height:42px;transform-style:preserve-3d;
+  pointer-events:none;animation:novaGyroFloat 8s ease-in-out infinite;
+  filter:drop-shadow(0 0 13px rgba(70,208,151,.22));
+}
+.nova-orb-gyro::before{
+  content:"";position:absolute;inset:8px -4px;
+  border:1.5px solid rgba(104,223,174,.85);border-radius:50%;
+  transform:rotateX(68deg) rotateZ(-24deg);
+}
+.nova-orb-gyro::after{
+  content:"";position:absolute;left:15px;top:15px;width:12px;height:12px;
+  border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff,#70e0a9 30%,#13734f 75%);
+  box-shadow:0 0 15px rgba(73,228,154,.5);
+}
+.nova-orb-gyro i,.nova-orb-gyro b{
+  position:absolute;left:50%;top:50%;display:block;
+  width:32px;height:32px;margin:-16px;border:1px solid rgba(173,146,238,.5);
+  border-radius:50%;transform:rotateX(60deg); 
+}
+.nova-orb-gyro b{transform:rotateY(65deg);border-color:rgba(101,206,171,.55)}
+.nova-orb-prism{
+  position:absolute;z-index:4;left:18%;bottom:15%;
+  width:32px;height:38px;pointer-events:none;
+  transform-style:preserve-3d;transform:rotateY(28deg) rotateX(-15deg);
+  animation:novaPrismFloat 7s ease-in-out infinite;
+}
+.nova-orb-prism::before,.nova-orb-prism::after{
+  content:"";position:absolute;inset:0;
+  clip-path:polygon(50% 0,100% 36%,50% 100%,0 36%);
+  border:1px solid rgba(140,224,190,.8);
+  background:linear-gradient(145deg,rgba(107,222,171,.48),rgba(28,66,74,.16));
+  box-shadow:0 0 18px rgba(87,212,155,.2);
+  backface-visibility:hidden;
+}
+.nova-orb-prism::after{transform:rotateY(90deg);background:linear-gradient(145deg,rgba(169,142,245,.45),rgba(31,45,75,.14))}
+.nova-orb-satellite-ring{
+  position:absolute;z-index:1;left:13%;top:29%;
+  width:23px;height:23px;border:1px solid rgba(164,132,237,.7);
+  border-radius:50%;transform:rotateX(67deg) rotateY(26deg);
+  box-shadow:0 0 12px rgba(139,113,220,.18);
+  pointer-events:none;animation:novaSatelliteOrbit 10s linear infinite;
+}
+@keyframes novaGyroFloat{0%,100%{translate:0 0;rotate:0deg}50%{translate:5px -9px;rotate:10deg}}
+@keyframes novaPrismFloat{0%,100%{translate:0 0;rotate:0deg}50%{translate:-6px 9px;rotate:-12deg}}
+@keyframes novaSatelliteOrbit{from{transform:rotateX(67deg) rotateY(26deg) rotateZ(0deg)}to{transform:rotateX(67deg) rotateY(26deg) rotateZ(360deg)}}
