@@ -599,7 +599,92 @@ async function ensureFirebaseProfile(user) {
   await ref.set(profile, { merge: true });
 }
 
-async function exchangeFirebaseSession(user) {
+let nicknameSetupUser = null;
+let nicknameSetupResolver = null;
+
+function normalizeNovaNickname(raw) {
+  const nickname = String(raw || '').normalize('NFC').trim();
+  if (nickname.length < 3 || nickname.length > 24) {
+    throw new Error('Никнейм должен содержать от 3 до 24 символов.');
+  }
+  if (!/^[\p{L}\p{N}_-]+$/u.test(nickname)) {
+    throw new Error('Используй только буквы, цифры, нижнее подчёркивание и дефис. Без пробелов.');
+  }
+  return nickname;
+}
+
+function requestNovaNickname(user, initialValue = '') {
+  return new Promise(resolve => {
+    nicknameSetupUser = user;
+    nicknameSetupResolver = resolve;
+    $('nicknameSetupInput').value = initialValue || '';
+    $('nicknameSetupStatus').textContent = '';
+    $('nicknameSetupModal').classList.add('show');
+    $('nicknameSetupModal').setAttribute('aria-hidden', 'false');
+    window.setTimeout(() => $('nicknameSetupInput').focus(), 40);
+  });
+}
+
+async function persistNovaNickname(user, rawNickname) {
+  if (!user) throw new Error('Сначала войди в аккаунт NOVA AI.');
+  const nickname = normalizeNovaNickname(rawNickname);
+  if (typeof user.updateProfile !== 'function') {
+    throw new Error('Firebase не позволяет обновить профиль. Перезагрузи страницу и попробуй снова.');
+  }
+
+  await user.updateProfile({ displayName: nickname });
+  novaFirebaseUser = user;
+
+  try {
+    await ensureFirebaseProfile(user);
+  } catch (error) {
+    console.warn('[NOVA] Firestore profile nickname sync deferred:', error?.message || error);
+  }
+
+  if (!supabaseClient) throw new Error('Supabase не загрузился. Повтори сохранение после обновления страницы.');
+  const { error } = await supabaseClient.auth.updateUser({ data: { nickname } });
+  if (error) throw error;
+
+  const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+  if (sessionError) throw sessionError;
+  if (sessionData?.session) authSession = sessionData.session;
+  updateAuthUI(authSession);
+  return nickname;
+}
+
+async function ensureNovaNickname(user, session) {
+  const savedNickname = session?.user?.user_metadata?.nickname
+    || authSession?.user?.user_metadata?.nickname;
+  if (savedNickname) {
+    const input = $('profileNicknameInput');
+    if (input) input.value = savedNickname;
+    return savedNickname;
+  }
+  const initial = user?.displayName && user.displayName.length <= 24 ? user.displayName : '';
+  return requestNovaNickname(user, initial);
+}
+
+async function submitNovaNicknameSetup() {
+  const button = $('nicknameSetupSave');
+  button.disabled = true;
+  $('nicknameSetupStatus').textContent = 'Сохраняю никнейм…';
+  try {
+    const nickname = await persistNovaNickname(nicknameSetupUser, $('nicknameSetupInput').value);
+    $('nicknameSetupModal').classList.remove('show');
+    $('nicknameSetupModal').setAttribute('aria-hidden', 'true');
+    const resolve = nicknameSetupResolver;
+    nicknameSetupResolver = null;
+    nicknameSetupUser = null;
+    if (resolve) resolve(nickname);
+    showToast('Никнейм сохранён');
+  } catch (error) {
+    $('nicknameSetupStatus').textContent = error?.message || 'Не удалось сохранить никнейм.';
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function exchangeFirebaseSession(user, requestedNickname = '') {
   if (!user || !user.email) throw new Error('В Firebase-аккаунте не найден email.');
   const idToken = await user.getIdToken();
   const response = await fetch(NOVA_SUPABASE_URL + '/functions/v1/nova-auth-bridge', {
@@ -620,14 +705,24 @@ async function exchangeFirebaseSession(user) {
     type: 'magiclink'
   });
   if (error) throw error;
+
+  authSession = data.session || null;
   novaFirebaseUser = user;
   activateConversationScope(user.uid, user.email || '');
-  try { await ensureFirebaseProfile(user); } catch (profileError) { console.warn('[NOVA] Firestore profile write is waiting for published rules:', profileError?.message || profileError); }
-  try { await syncFirebaseConversations(); } catch (syncError) { console.warn('[NOVA] Firestore chat sync is waiting for published rules:', syncError?.message || syncError); }
-  updateAuthUI(data.session);
+  try { await ensureFirebaseProfile(user); } catch (profileError) {
+    console.warn('[NOVA] Firestore profile write is waiting for published rules:', profileError?.message || profileError);
+  }
+
+  if (requestedNickname) await persistNovaNickname(user, requestedNickname);
+  else await ensureNovaNickname(user, authSession);
+
+  try { await syncFirebaseConversations(); } catch (syncError) {
+    console.warn('[NOVA] Firestore chat sync is waiting for published rules:', syncError?.message || syncError);
+  }
+  updateAuthUI(authSession);
   closeSettings();
   showToast('Вход через Firebase выполнен');
-  return data.session;
+  return authSession;
 }
 
 async function syncFirebaseConversations() {
@@ -749,8 +844,6 @@ async function restoreFirebaseSession(user) {
   if (!user?.uid) throw new Error('Firebase-сессия не содержит идентификатор пользователя.');
   if (!supabaseClient) throw new Error('Библиотека Supabase не загрузилась.');
 
-  // Reuse a persisted Supabase session that is already linked to this Firebase UID.
-  // This avoids issuing and consuming a new magic link on every page reload.
   const { data, error } = await supabaseClient.auth.getSession();
   if (error) throw error;
   const existingSession = data?.session || null;
@@ -760,18 +853,14 @@ async function restoreFirebaseSession(user) {
     authSession = existingSession;
     novaFirebaseUser = user;
     activateConversationScope(user.uid, user.email || '');
-    updateAuthUI(existingSession);
-
-    // Restore cloud history after the UI is already authenticated.
-    // Firestore hiccups must never invalidate a valid Supabase session.
+    await ensureNovaNickname(user, existingSession);
+    updateAuthUI(authSession || existingSession);
     syncFirebaseConversations().catch(error => {
       console.warn('[NOVA] Background chat restore deferred:', error?.message || error);
     });
-    return existingSession;
+    return authSession || existingSession;
   }
 
-  // First login, expired/revoked backend session, or a different identity:
-  // verify Firebase again and securely establish the linked Supabase session.
   return exchangeFirebaseSession(user);
 }
 
@@ -797,7 +886,8 @@ async function handleFirebaseUser(user) {
         authSession = session;
         novaFirebaseUser = user;
         activateConversationScope(user.uid, user.email || '');
-        updateAuthUI(session);
+        await ensureNovaNickname(user, session);
+        updateAuthUI(authSession || session);
         return;
       }
     } catch (restoreError) {
