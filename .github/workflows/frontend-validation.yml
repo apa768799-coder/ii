@@ -1,0 +1,62 @@
+name: NOVA frontend validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check renderer.js
+          node --check firebase-client.js
+
+      - name: Check NOVA UI wiring
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const html = fs.readFileSync('index.html', 'utf8');
+          const js = fs.readFileSync('renderer.js', 'utf8');
+          const css = fs.readFileSync('styles.css', 'utf8');
+
+          const requiredIds = [
+            'brandHomeLink',
+            'voiceBtn',
+            'voiceDictationModal',
+            'voiceDictationStatus',
+            'voiceTranscript',
+            'voiceCancel',
+            'voiceClose',
+            'voiceSend'
+          ];
+          for (const id of requiredIds) {
+            if (!html.includes('id="' + id + '"')) throw new Error('Missing HTML id: ' + id);
+          }
+          for (const id of ['voiceDictationModal','voiceTranscript','voiceSend']) {
+            if (!js.includes("$('" + id + "')")) throw new Error('Missing JS binding: ' + id);
+          }
+          if (!css.includes('.voice-dictation-backdrop.show')) throw new Error('Voice modal styles missing');
+          if (js.includes("$('voiceBtn').addEventListener('click', () => {")) {
+            throw new Error('Legacy chat voice handler is still present');
+          }
+          if (html.includes('pdfjs-dist@3.11.174/build/pdf.min.js') ||
+              html.includes('mammoth@1.9.0/mammoth.browser.min.js')) {
+            throw new Error('PDF/DOCX libraries should be loaded on demand');
+          }
+          console.log('NOVA UI wiring checks passed');
+          NODE
