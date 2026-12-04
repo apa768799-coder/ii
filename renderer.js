@@ -880,6 +880,18 @@ async function restoreFirebaseSession(user) {
 }
 
 async function handleFirebaseUser(user) {
+  if (user && user.email && user.emailVerified !== true) {
+    novaFirebaseUser = user;
+    authSession = null;
+    updateAuthUI(null);
+    const actions = $('authVerificationActions');
+    if (actions) actions.hidden = false;
+    $('authStatus').textContent = 'Почта ещё не подтверждена. Открой письмо от NOVA AI / Firebase и перейди по ссылке. После этого нажми «Я подтвердил почту — проверить».';
+    openSettings();
+    return;
+  }
+  const actions = $('authVerificationActions');
+  if (actions) actions.hidden = true;
   if (!user) {
     novaFirebaseUser = null;
     await initializeSupabaseAuth();
@@ -2256,6 +2268,14 @@ $('authSignIn').addEventListener('click', async () => {
   try {
     const { auth } = getFirebase();
     const result = await auth.signInWithEmailAndPassword(email, password);
+    await result.user.reload();
+    if (result.user.emailVerified !== true) {
+      const actions = $('authVerificationActions');
+      if (actions) actions.hidden = false;
+      $('authStatus').textContent = 'Этот email ещё не подтверждён. Проверь почту и перейди по ссылке из письма.';
+      openSettings();
+      return;
+    }
     await exchangeFirebaseSession(result.user);
   } catch (error) {
     $('authStatus').textContent = authErrorMessage(error, 'Не удалось войти. Проверь email и пароль.');
@@ -2276,10 +2296,54 @@ $('authSignUp').addEventListener('click', async () => {
   try {
     const { auth } = getFirebase();
     const result = await auth.createUserWithEmailAndPassword(email, password);
-    $('authStatus').textContent = 'Аккаунт создан. Сохраняю никнейм…';
-    await exchangeFirebaseSession(result.user, nickname);
+    await result.user.updateProfile({ displayName: nickname });
+    await result.user.sendEmailVerification({
+      url: 'https://apa768799-coder.github.io/ii/',
+      handleCodeInApp: false
+    });
+    const actions = $('authVerificationActions');
+    if (actions) actions.hidden = false;
+    $('authStatus').textContent = 'Письмо с подтверждением отправлено на ' + email + '. Открой его и перейди по ссылке. До подтверждения вход в NOVA AI закрыт.';
+    openSettings();
   } catch (error) {
     $('authStatus').textContent = authErrorMessage(error, 'Не удалось создать аккаунт.');
+  } finally { button.disabled = false; }
+});
+
+$('authResendVerification').addEventListener('click', async () => {
+  const button = $('authResendVerification');
+  button.disabled = true;
+  try {
+    const user = getFirebase().auth.currentUser;
+    if (!user) throw new Error('Сначала введи email и пароль и нажми «Войти», чтобы запросить письмо повторно.');
+    await user.sendEmailVerification({
+      url: 'https://apa768799-coder.github.io/ii/',
+      handleCodeInApp: false
+    });
+    $('authStatus').textContent = 'Письмо отправлено повторно. Проверь входящие и папку «Спам».';
+  } catch (error) {
+    $('authStatus').textContent = authErrorMessage(error, 'Не удалось отправить письмо. Попробуй позже.');
+  } finally { button.disabled = false; }
+});
+
+$('authCheckVerification').addEventListener('click', async () => {
+  const button = $('authCheckVerification');
+  button.disabled = true;
+  try {
+    const auth = getFirebase().auth;
+    const user = auth.currentUser;
+    if (!user) throw new Error('Сначала войди с email и паролем.');
+    await user.reload();
+    if (auth.currentUser.emailVerified !== true) {
+      $('authStatus').textContent = 'Пока подтверждение не найдено. Открой ссылку из письма, затем проверь ещё раз.';
+      return;
+    }
+    await auth.currentUser.getIdToken(true);
+    await exchangeFirebaseSession(auth.currentUser);
+    const actions = $('authVerificationActions');
+    if (actions) actions.hidden = true;
+  } catch (error) {
+    $('authStatus').textContent = authErrorMessage(error, 'Не удалось проверить подтверждение.');
   } finally { button.disabled = false; }
 });
 
