@@ -85,7 +85,7 @@ jobs:
           }
           if (!js.includes('await result.user.sendEmailVerification') ||
               !js.includes('user.emailVerified !== true') ||
-              !js.includes("await auth.currentUser.reload()") ||
+              !js.includes('await user.reload();') ||
               !js.includes("authResendVerification") ||
               !js.includes("authCheckVerification")) {
             throw new Error('Email verification flow is missing or incomplete');
