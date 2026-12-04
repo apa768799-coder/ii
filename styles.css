@@ -1191,3 +1191,73 @@ html[data-theme="light"] .auth-entry-button.is-signed-in{background:linear-gradi
 @media(max-width:820px){.auth-entry-button{height:33px;padding:0 9px;gap:6px;font-size:9px}}
 @media(max-width:560px){.auth-entry-button{height:30px;min-width:61px;padding:0 8px;gap:5px;border-radius:8px;font-size:8px}.auth-entry-label{display:none}.auth-entry-short-label{display:inline}.auth-entry-icon{font-size:12px}}
 @media(max-width:370px){.auth-entry-button{min-width:54px;padding:0 6px}.auth-entry-icon{display:none}}
+
+/* NOVA AI fullscreen layout, larger type and 3D stage expansion */
+html,body{width:100%;min-width:320px;height:100%;min-height:100%;margin:0}
+.app-shell{width:100vw;max-width:none;height:100dvh;min-height:100vh;margin:0;border-radius:0}
+.main-area{width:100%;min-width:0;min-height:0}
+.sidebar{width:292px;flex-basis:292px;padding:25px 18px 16px}
+.brand-copy strong{font-size:22px}.brand-copy small,.version-tag{font-size:11px}
+.new-chat-btn{height:48px;font-size:14px}
+.section-heading,.section-count,.history-label,.history-empty,.history-item{font-size:12px}
+.provider-copy strong,.profile-info strong{font-size:13px}.provider-copy small,.profile-info small,.profile-version,.sidebar-settings{font-size:12px}
+.sidebar-settings{height:40px}
+.topbar{height:76px;flex-basis:76px;padding:0 clamp(20px,2.4vw,42px);gap:18px}
+.topbar-title strong{font-size:16px}.tiny-label{font-size:11px}
+.workspace-tab{height:38px;padding:0 14px;font-size:12px}.workspace-tab-count{font-size:10px}
+.auth-entry-button{height:39px;padding:0 15px;font-size:12px}.connection-pill{font-size:11px}
+.model-picker-wrap{height:42px;min-width:210px}.model-picker-copy strong{font-size:12px}.model-picker-copy small{font-size:10px}
+.conversation{padding:clamp(24px,2.8vw,52px) clamp(24px,3.4vw,66px) 28px}
+.welcome-screen{width:100%;max-width:1720px;margin:2.1vh auto 34px}
+.hero-overline{font-size:11px;gap:12px}.overline-note{font-size:10px}
+.hero-layout{min-height:390px;gap:clamp(28px,4vw,76px);padding:16px 2vw 22px}
+.hero-copy{max-width:880px}.hero-kicker{font-size:13px;margin-bottom:19px}
+.welcome-screen h1{font-size:clamp(48px,5.1vw,76px);letter-spacing:-3px}
+.welcome-subtitle{max-width:680px;font-size:16px;line-height:1.75;margin:21px 0 25px}
+.hero-primary{height:48px;padding:0 17px;font-size:13px}.hero-assurance{font-size:12px}
+.hero-art.nova-orb-stage{width:min(42vw,520px);height:410px;flex-basis:min(42vw,520px);margin:0 1.5vw 0 0}
+.prompt-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.prompt-card{min-height:164px;padding:18px 18px 20px;border-radius:14px}.prompt-card-top{margin-bottom:20px}
+.prompt-icon{width:34px;height:34px;font-size:18px}.card-index{font-size:10px}
+.prompt-title{font-size:14px}.prompt-description{font-size:12px;line-height:1.65}
+.section-intro{margin:23px 1px 16px;padding-top:22px}.section-intro h2{font-size:22px}
+.section-eyebrow,.section-caption{font-size:11px}
+.home-footer{font-size:10px;gap:14px;flex-wrap:wrap;line-height:1.8}
+.messages{width:100%;max-width:1600px;margin:0 auto 24px}
+.message{width:100%;max-width:1450px;margin:25px auto;gap:14px}.bubble{font-size:15px;line-height:1.75}
+.composer-area{width:100%;max-width:1660px;padding:10px clamp(20px,3vw,50px) 19px}
+.composer-hint,.composer-disclaimer{font-size:11px}.extension-page{max-width:1800px}
+.dev-page-scroll,.tool-page-scroll,.codex-page-scroll{width:100%;max-width:none}
+:where(.workspace-tab,.sidebar-settings,.new-chat-btn,.dev-primary,.tool-actions button,.codex-run-button,.prompt-card,button.icon-button){font-size:max(12px,.82rem)}
+:where(small,.tiny-label,.section-heading,.section-count,.history-label,.history-empty,.history-item,.version-tag,.provider-copy small,.profile-info small,.profile-version,.hero-overline,.overline-note,.hero-kicker,.hero-assurance,.section-eyebrow,.section-caption,.card-index,.composer-hint,.composer-disclaimer,.privacy-line,.auth-status,.model-dialog-eyebrow,.model-dialog-header p,.model-card-tag,.model-card-hint,.model-card-best,.model-card-action,.codex-page-eyebrow,.codex-card-kicker,.codex-private-tag,.codex-prompt-presets>span,.codex-prompt-presets button,.codex-context-heading label,.codex-context-heading small,.codex-context-foot,.codex-run-explain strong,.codex-run-explain small,.codex-team-total,.codex-team-intro,.codex-model-name,.codex-model-status,.codex-team-note,.codex-progress-status,.codex-result-header p,.codex-result-actions button,.codex-page-foot,.dev-eyebrow,.dev-heading p,.tool-heading p,.dev-project-bar small,.dev-panel-head,.dev-file-entry,.dev-editor-meta,.dev-disclaimer,.tool-card p,.tool-card label,.tool-card textarea,.tool-card input,.tool-card select,.tool-actions span,.tool-status,.tool-result,.compare-card header,.compare-card small,.compare-card p,.memory-entry,.admin-heading p,.admin-secure-label,.admin-status,.auth-account-card small,.auth-account-card strong,.auth-help-actions .text-btn,.promo-redeem-heading small,.promo-redeem-status,.token-plan-label,.token-plan-status,.token-plan-notice,.nova-orb-status,.nova-orb-hint){font-size:max(12px,.8rem)!important}
+:where(input,textarea,select){font-size:max(14px,.9rem)}
+/* Floating 3D holographic objects around the NOVA sphere */
+.nova-orb-stage{--scene-tilt-x:0deg;--scene-tilt-y:0deg;perspective:1000px}
+.nova-orb-button{transform:rotateX(var(--scene-tilt-x)) rotateY(var(--scene-tilt-y));transition:transform .28s ease}
+.nova-orb-cube{position:absolute;z-index:4;left:11%;top:19%;width:48px;height:48px;transform-style:preserve-3d;transform:rotateX(-25deg) rotateY(36deg);animation:novaCubeFloat 9s ease-in-out infinite;pointer-events:none;filter:drop-shadow(0 0 18px rgba(67,211,151,.22))}
+.nova-cube-face{position:absolute;inset:0;display:grid;place-items:center;border:1px solid rgba(133,232,193,.72);background:linear-gradient(145deg,rgba(79,192,145,.24),rgba(22,53,64,.25));backdrop-filter:blur(4px);color:#c9ffe1;font:800 21px var(--display);box-shadow:inset 0 0 18px rgba(112,229,178,.12)}
+.nova-cube-front{transform:translateZ(24px)}.nova-cube-back{transform:rotateY(180deg) translateZ(24px);color:#cab8ff}
+.nova-cube-left{transform:rotateY(-90deg) translateZ(24px)}.nova-cube-right{transform:rotateY(90deg) translateZ(24px)}
+.nova-cube-top{transform:rotateX(90deg) translateZ(24px)}.nova-cube-bottom{transform:rotateX(-90deg) translateZ(24px)}
+.nova-orb-crystal{position:absolute;z-index:4;right:13%;bottom:22%;width:48px;height:58px;transform-style:preserve-3d;transform:rotateX(24deg) rotateY(32deg);animation:novaCrystalFloat 7s ease-in-out infinite;pointer-events:none}
+.nova-orb-crystal:before,.nova-orb-crystal:after{content:'';position:absolute;inset:0;clip-path:polygon(50% 0,100% 34%,50% 100%,0 34%);border:1px solid rgba(180,151,255,.82);background:linear-gradient(145deg,rgba(159,119,255,.52),rgba(35,47,83,.19));box-shadow:0 0 24px rgba(137,105,232,.23);backface-visibility:hidden}
+.nova-orb-crystal:after{transform:rotateY(90deg);background:linear-gradient(145deg,rgba(89,220,174,.37),rgba(37,49,81,.16))}
+.nova-orb-mini{position:absolute;z-index:4;display:block;width:19px;height:19px;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 30% 26%,#effff8 0,#80e9b5 9%,#19956d 40%,#092a2b 78%);box-shadow:0 0 13px rgba(83,231,165,.55),inset -4px -5px 8px rgba(0,0,0,.52);animation:novaMiniFloat 6s ease-in-out infinite}
+.nova-orb-mini-a{left:18%;bottom:25%;width:15px;height:15px;animation-delay:-2s}
+.nova-orb-mini-b{right:18%;top:23%;width:12px;height:12px;background:radial-gradient(circle at 30% 25%,#fff 0,#d6c3ff 12%,#8d63d4 45%,#251c4a 82%);box-shadow:0 0 14px rgba(157,119,243,.56);animation-delay:-4s}
+.nova-orb-mini-c{right:23%;top:66%;width:8px;height:8px;animation-delay:-1s}
+.nova-orb-data{position:absolute;z-index:5;display:flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid rgba(106,167,139,.38);border-radius:9px;background:linear-gradient(140deg,rgba(18,36,33,.88),rgba(26,30,51,.77));box-shadow:0 9px 24px rgba(0,0,0,.19),inset 0 1px rgba(255,255,255,.05);backdrop-filter:blur(9px);color:#c5e8d4;font-size:11px;font-weight:800;letter-spacing:1px;pointer-events:none;transform:translateZ(34px) rotateY(var(--scene-tilt-y)) rotateX(var(--scene-tilt-x));transition:transform .25s ease}
+.nova-orb-data b{font-size:16px;color:#94e7bb}.nova-orb-data-a{left:0;top:48%}
+.nova-orb-data-b{right:0;top:42%;border-color:rgba(157,126,222,.38)}.nova-orb-data-c{left:28%;bottom:6%;border-color:rgba(157,126,222,.28)}
+.nova-orb-particle{position:absolute;z-index:1;width:4px;height:4px;border-radius:50%;background:#a2f5c7;box-shadow:0 0 12px 3px rgba(92,223,159,.35);pointer-events:none;animation:novaParticleDrift 8s ease-in-out infinite}
+.nova-orb-particle-a{left:27%;top:11%}.nova-orb-particle-b{right:24%;top:14%;animation-delay:-3s;background:#c1a8ff;box-shadow:0 0 12px 3px rgba(164,132,241,.35)}.nova-orb-particle-c{right:12%;bottom:13%;animation-delay:-5s}
+@keyframes novaCubeFloat{0%,100%{translate:0 0;rotate:0deg}50%{translate:7px -13px;rotate:8deg}}
+@keyframes novaCrystalFloat{0%,100%{translate:0 0;rotate:0deg}50%{translate:-8px 11px;rotate:-9deg}}
+@keyframes novaMiniFloat{0%,100%{translate:0 0}50%{translate:0 -16px}}
+@keyframes novaParticleDrift{0%,100%{translate:0 0;opacity:.5}50%{translate:14px -17px;opacity:1}}
+html[data-theme='light'] .nova-orb-data{background:linear-gradient(140deg,rgba(245,253,248,.92),rgba(242,240,255,.84));color:#315d45;border-color:rgba(65,145,103,.35)}
+html[data-theme='light'] .nova-cube-face{color:#286b4a;background:linear-gradient(145deg,rgba(103,201,147,.2),rgba(225,237,251,.42))}
+@media(max-width:1120px){.sidebar{width:260px;flex-basis:260px}.hero-layout{gap:20px}.hero-art.nova-orb-stage{width:360px;height:340px;flex-basis:360px;margin-right:0}.prompt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.sidebar{width:72px;flex-basis:72px}.hero-layout{gap:12px}.hero-art.nova-orb-stage{width:min(88vw,360px);height:300px;flex:0 0 auto;align-self:center;order:-1}.nova-orb-data{font-size:10px;padding:7px 9px}.nova-orb-data-c{left:23%}.prompt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.conversation{padding:18px 14px 20px}.composer-area{padding:8px 14px 14px}}
+@media(max-width:460px){.nova-orb-data-b{right:-2%}.nova-orb-data-a{left:-2%}.nova-orb-cube{width:38px;height:38px}.nova-cube-front{transform:translateZ(19px)}.nova-cube-back{transform:rotateY(180deg) translateZ(19px)}.nova-cube-left{transform:rotateY(-90deg) translateZ(19px)}.nova-cube-right{transform:rotateY(90deg) translateZ(19px)}.nova-cube-top{transform:rotateX(90deg) translateZ(19px)}.nova-cube-bottom{transform:rotateX(-90deg) translateZ(19px)}}
+@media(prefers-reduced-motion:reduce){.nova-orb-cube,.nova-orb-crystal,.nova-orb-mini,.nova-orb-particle{animation:none!important}.nova-orb-button,.nova-orb-data{transition:none!important}}
