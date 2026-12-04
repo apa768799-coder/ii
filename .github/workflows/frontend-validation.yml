@@ -55,7 +55,7 @@ jobs:
             'novaQuotaCard','novaQuotaDetails','novaQuotaLimitDetail',
             'novaQuotaSpentDetail','novaQuotaReservedDetail','novaQuotaMonthlyDetail',
             'novaQuotaBonusDetail','novaQuotaTotalDetail',
-            'authNickname','nicknameSetupModal','nicknameSetupInput',
+            'authNickname','authVerificationActions','authResendVerification','authCheckVerification','nicknameSetupModal','nicknameSetupInput',
             'nicknameSetupSave','profileNicknameInput','profileNicknameSave',
             'navNanoBanana','nanoBananaWorkspace','nanoBananaPrompt','nanoBananaPromptCount',
             'nanoBananaModel','nanoBananaModelHint','nanoBananaSize','nanoBananaGenerate',
@@ -82,6 +82,16 @@ jobs:
           if (!js.includes('async function restoreFirebaseSession') ||
               !js.includes('linkedFirebaseUid === user.uid')) {
             throw new Error('Firebase/Supabase persisted-session restore is missing');
+          }
+          if (!js.includes('await result.user.sendEmailVerification') ||
+              !js.includes('user.emailVerified !== true') ||
+              !js.includes("await auth.currentUser.reload()") ||
+              !js.includes("authResendVerification") ||
+              !js.includes("authCheckVerification")) {
+            throw new Error('Email verification flow is missing or incomplete');
+          }
+          if (!html.includes('Подтверждение почты') && !html.includes('authVerificationActions')) {
+            throw new Error('Email verification UI is missing');
           }
           if (!js.includes("normalizeNovaNickname($('authNickname').value)") ||
               !js.includes('auth.updateUser({ data: { nickname } })') ||
