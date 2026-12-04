@@ -1712,7 +1712,8 @@ async function readAnalysisFiles(list){
   try{
    if(allowedText.includes(ext)){analysisFiles.push({name:file.name,size:file.size,type:'text',content:(await file.text()).slice(0,100000)})}
    else if(ext==='pdf'){
-    if(!window.pdfjsLib)await loadNovaExternalScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js','pdfjsLib');\n    if(!window.pdfjsLib)throw new Error('PDF.js не загрузился. Проверь интернет.');
+    if(!window.pdfjsLib)await loadNovaExternalScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js','pdfjsLib');
+    if(!window.pdfjsLib)throw new Error('PDF.js не загрузился. Проверь интернет.');
     window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
     const pdf=await window.pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
     const pages=[];
@@ -1722,7 +1723,8 @@ async function readAnalysisFiles(list){
     }
     analysisFiles.push({name:file.name,size:file.size,type:'text',content:pages.join('\n').slice(0,100000)});
    }else if(ext==='docx'){
-    if(!window.mammoth)await loadNovaExternalScript('https://cdn.jsdelivr.net/npm/mammoth@1.9.0/mammoth.browser.min.js','mammoth');\n    if(!window.mammoth)throw new Error('DOCX reader не загрузился. Проверь интернет.');
+    if(!window.mammoth)await loadNovaExternalScript('https://cdn.jsdelivr.net/npm/mammoth@1.9.0/mammoth.browser.min.js','mammoth');
+    if(!window.mammoth)throw new Error('DOCX reader не загрузился. Проверь интернет.');
     const result=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
     analysisFiles.push({name:file.name,size:file.size,type:'text',content:result.value.slice(0,100000)});
    }else if(['png','jpg','jpeg','webp'].includes(ext)){
@@ -1884,7 +1886,8 @@ $('themeToggle').addEventListener('click', () => {
   try { localStorage.setItem(THEME_KEY, next); } catch { showToast('Не удалось сохранить настройку темы', 'error'); }
   showToast(next === 'light' ? 'Светлая тема включена' : 'Тёмная тема включена');
 });
-$('navChat').addEventListener('click', () => setWorkspace('chat'));\n$('brandHomeLink').addEventListener('click', event => { event.preventDefault(); setWorkspace('chat'); });
+$('navChat').addEventListener('click', () => setWorkspace('chat'));
+$('brandHomeLink').addEventListener('click', event => { event.preventDefault(); setWorkspace('chat'); });
 $('navCodex').addEventListener('click', () => setWorkspace('codex'));
 $('codexRunBtn').addEventListener('click', runCodexWorkspace);
 $('codexTask').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runCodexWorkspace(); } });
@@ -2132,7 +2135,8 @@ $('voiceCancel').addEventListener('click', closeChatVoiceDialog);
 $('voiceClose').addEventListener('click', closeChatVoiceDialog);
 $('voiceSend').addEventListener('click', sendChatVoiceTranscript);
 $('voiceDictationModal').addEventListener('click', event => { if (event.target === $('voiceDictationModal')) closeChatVoiceDialog(); });
-$('sidebarToggle').addEventListener('click', () => $('appShell').classList.toggle('sidebar-collapsed'));\n$('conversation').addEventListener('wheel', cancelConversationAutoScroll, { passive: true });\n$('conversation').addEventListener('touchstart', cancelConversationAutoScroll, { passive: true });
+$('sidebarToggle').addEventListener('click', () => $('appShell').classList.toggle('sidebar-collapsed'));
+$('conversation').addEventListener('wheel', cancelConversationAutoScroll, { passive: true });\n$('conversation').addEventListener('touchstart', cancelConversationAutoScroll, { passive: true });
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); createNewChat(); }
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'l') { e.preventDefault(); $('themeToggle').click(); }
