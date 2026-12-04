@@ -567,7 +567,7 @@
     <div class="settings-topline"><div class="settings-symbol">N</div><span class="settings-eyebrow">АККАУНТ NOVA AI</span></div>
     <div id="authSignedOut">
       <h2 id="settingsHeading">Вход в NOVA AI</h2>
-      <p class="settings-description">Войди через Google или email. Подтверждение почты для входа не требуется.</p>
+      <p class="settings-description">Войди через Google или зарегистрируйся по email. Для нового email-аккаунта потребуется подтверждение почты.</p>
       <button id="authGoogle" class="google-auth-btn" type="button"><span class="google-auth-mark">G</span> Продолжить с Google</button>
       <div class="auth-divider"><span>или через email</span></div>
       <label class="settings-label" for="authNickname">НИКНЕЙМ</label>
@@ -583,7 +583,11 @@
       <div class="settings-actions auth-help-actions">
         <button id="authForgotPassword" class="text-btn" type="button">Забыли пароль?</button>
       </div>
-      <div class="auth-status" id="authStatus" role="status" aria-live="polite">Используй свой email и пароль. Письмо подтверждения не нужно.</div>
+      <div class="auth-status" id="authStatus" role="status" aria-live="polite">Для регистрации используй действующий email — мы отправим код подтверждения.</div>
+      <div class="settings-actions auth-help-actions" id="authVerificationActions" hidden>
+        <button id="authResendVerification" class="text-btn" type="button">Отправить письмо повторно</button>
+        <button id="authCheckVerification" class="text-btn" type="button">Я подтвердил почту — проверить</button>
+      </div>
     </div>
     <div id="authRecoveryPanel" hidden>
       <h2 id="authRecoveryHeading">Задай новый пароль</h2>
