@@ -2136,7 +2136,8 @@ $('voiceClose').addEventListener('click', closeChatVoiceDialog);
 $('voiceSend').addEventListener('click', sendChatVoiceTranscript);
 $('voiceDictationModal').addEventListener('click', event => { if (event.target === $('voiceDictationModal')) closeChatVoiceDialog(); });
 $('sidebarToggle').addEventListener('click', () => $('appShell').classList.toggle('sidebar-collapsed'));
-$('conversation').addEventListener('wheel', cancelConversationAutoScroll, { passive: true });\n$('conversation').addEventListener('touchstart', cancelConversationAutoScroll, { passive: true });
+$('conversation').addEventListener('wheel', cancelConversationAutoScroll, { passive: true });
+$('conversation').addEventListener('touchstart', cancelConversationAutoScroll, { passive: true });
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); createNewChat(); }
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'l') { e.preventDefault(); $('themeToggle').click(); }
