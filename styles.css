@@ -2286,3 +2286,267 @@ html[data-theme="dark"] .account-nickname-controls input{
   .compare-workspace,.tools-workspace,.agents-workspace,.plugins-workspace,.plans-workspace,
   .admin-workspace{animation:none}
 }
+
+
+/* ─────────────────────────────────────────────────────────────
+   NOVA MOTION SYSTEM / richer transitions across the whole app
+   ───────────────────────────────────────────────────────────── */
+:root{
+  --nova-motion-fast:160ms;
+  --nova-motion-base:260ms;
+  --nova-motion-smooth:420ms;
+  --nova-motion-ease:cubic-bezier(.2,.8,.2,1);
+  --nova-motion-spring:cubic-bezier(.18,.84,.25,1);
+}
+
+/* The launch screen now holds long enough to read the brand, then fades cleanly. */
+.nova-startup-screen{
+  animation:novaStartupFadeOut .44s cubic-bezier(.4,0,.2,1) .98s forwards;
+  will-change:opacity,visibility;
+}
+.nova-startup-content{animation-duration:.64s}
+.nova-startup-logo{
+  animation:novaLogoGlow 2.2s ease-in-out .18s 1 both;
+}
+.nova-startup-wordmark{
+  animation:novaWordmarkIn .5s var(--nova-motion-spring) .12s both;
+}
+.nova-startup-caption{animation:novaWordmarkIn .46s var(--nova-motion-spring) .22s both}
+.nova-startup-progress i{animation-duration:1.32s}
+@keyframes novaLogoGlow{
+  0%{box-shadow:0 12px 42px rgba(89,224,151,.15),inset 0 1px 0 #ffffffc9}
+  45%{box-shadow:0 22px 78px rgba(89,224,151,.42),0 0 0 9px rgba(130,236,169,.055),inset 0 1px 0 #ffffffc9}
+  100%{box-shadow:0 16px 54px rgba(89,224,151,.24),inset 0 1px 0 #ffffffc9}
+}
+@keyframes novaWordmarkIn{
+  from{opacity:0;transform:translateY(8px);filter:blur(4px)}
+  to{opacity:1;transform:translateY(0);filter:blur(0)}
+}
+
+/* Universal interactions: tactile, but never slow or bouncy. */
+:where(button,a,[role="button"],input,textarea,select){
+  -webkit-tap-highlight-color:transparent;
+  transition:
+    color var(--nova-motion-fast) ease,
+    background-color var(--nova-motion-base) ease,
+    border-color var(--nova-motion-base) ease,
+    box-shadow var(--nova-motion-base) var(--nova-motion-ease),
+    filter var(--nova-motion-base) ease,
+    transform var(--nova-motion-base) var(--nova-motion-ease),
+    opacity var(--nova-motion-base) ease;
+}
+:where(button,a,[role="button"]):not(:disabled):active{
+  filter:brightness(.96);
+}
+:where(input,textarea,select){
+  transition:border-color var(--nova-motion-base) ease,
+    box-shadow var(--nova-motion-base) ease,
+    background-color var(--nova-motion-base) ease;
+}
+:where(input,textarea,select):focus{
+  box-shadow:0 0 0 3px rgba(110,207,151,.11);
+}
+:where(button,a,[role="button"]):focus-visible,
+:where(input,textarea,select):focus-visible{
+  outline:2px solid rgba(112,207,153,.82);
+  outline-offset:3px;
+}
+
+/* The app shell, sidebar and top navigation enter in a coordinated sequence. */
+.app-shell{animation-duration:.62s}
+.sidebar{animation-duration:.62s;transform-origin:left center}
+.topbar{animation-duration:.56s}
+.sidebar-section{animation:novaRiseIn .48s var(--nova-motion-spring) .12s both}
+.sidebar-footer{animation:novaRiseIn .48s var(--nova-motion-spring) .2s both}
+.brand-mark{transition:transform .32s var(--nova-motion-spring),box-shadow .3s ease,filter .3s ease}
+.brand-home-link:hover .brand-mark{
+  transform:rotate(-7deg) scale(1.06);
+  box-shadow:0 10px 32px rgba(102,201,163,.25);
+  filter:saturate(1.12);
+}
+.new-chat-btn:hover .plus-icon{transform:rotate(90deg) scale(1.12)}
+.plus-icon{display:inline-block;transition:transform .3s var(--nova-motion-spring)}
+.workspace-switcher{perspective:700px}
+.workspace-tab{transform-origin:center bottom}
+.workspace-tab:hover{transform:translateY(-2px) scale(1.015)}
+.workspace-tab.active{animation:novaTabSelect .34s var(--nova-motion-spring) both}
+@keyframes novaTabSelect{
+  from{transform:translateY(3px) scale(.97);filter:brightness(.9)}
+  to{transform:translateY(0) scale(1);filter:brightness(1)}
+}
+.sidebar-settings{transition:background .22s ease,color .22s ease,transform .22s var(--nova-motion-ease)}
+.sidebar-settings:hover{transform:translateX(3px)}
+.history-item{transition:background .2s ease,border-color .2s ease,color .2s ease,transform .22s var(--nova-motion-ease)}
+.history-item:hover{transform:translateX(3px)}
+.profile-avatar{transition:transform .3s var(--nova-motion-spring),box-shadow .25s ease}
+.profile-row:hover .profile-avatar{transform:rotate(-7deg) scale(1.07);box-shadow:0 7px 18px rgba(102,201,163,.16)}
+
+/* Entrance animation for the home hero and the chat composer. */
+.welcome-screen{animation:novaRiseIn .62s var(--nova-motion-spring) .12s both}
+.hero-copy{animation:novaRiseIn .64s var(--nova-motion-spring) .18s both}
+.nova-orb-stage{animation:novaOrbEntrance .82s var(--nova-motion-spring) .16s both}
+.home-footer{animation:novaFadeIn .5s ease .34s both}
+@keyframes novaOrbEntrance{
+  from{opacity:0;transform:translateY(18px) scale(.9);filter:blur(8px)}
+  to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}
+}
+.composer-card{transition:border-color .28s ease,box-shadow .3s ease,background .28s ease,transform .3s var(--nova-motion-ease)}
+.composer-card:focus-within{transform:translateY(-2px);box-shadow:0 0 0 3px rgba(139,224,179,.09),0 18px 42px rgba(0,0,0,.22)}
+.composer-tool{position:relative;overflow:hidden}
+.composer-tool::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(110deg,transparent 20%,rgba(160,232,187,.12) 48%,transparent 78%);
+  transform:translateX(-120%);transition:transform .48s ease;pointer-events:none;
+}
+.composer-tool:hover::after{transform:translateX(120%)}
+.send-button:hover{box-shadow:0 7px 20px rgba(101,213,151,.21)}
+.send-button b{transition:transform .24s var(--nova-motion-spring)}
+.send-button:hover b{transform:translate(2px,-2px)}
+.site-code-panel{animation:novaPanelDrop .32s var(--nova-motion-spring) both}
+@keyframes novaPanelDrop{
+  from{opacity:0;transform:translateY(-9px);clip-path:inset(0 0 100% 0)}
+  to{opacity:1;transform:translateY(0);clip-path:inset(0 0 0 0)}
+}
+
+/* Message stream and assistant responses. */
+.message{animation:messageIn .34s var(--nova-motion-spring) both}
+.message:nth-child(2n){animation-delay:.025s}
+.bubble{transition:border-color .25s ease,background-color .25s ease,box-shadow .25s ease}
+.message.assistant .bubble{animation:novaBubbleIn .34s var(--nova-motion-spring) both}
+.message.user .bubble{animation:novaBubbleIn .3s var(--nova-motion-spring) both}
+@keyframes novaBubbleIn{
+  from{opacity:.55;transform:translateY(5px) scale(.992)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+.typing-dots i{animation-duration:.82s}
+.message-actions .mini-action{transition:background .2s ease,border-color .2s ease,color .2s ease,transform .2s ease}
+.message-actions .mini-action:hover{transform:translateY(-2px)}
+
+/* Every workspace gets the same quick, polished entrance when opened. */
+.main-area>section:not([hidden]){
+  animation:novaWorkspaceReveal .48s var(--nova-motion-spring) both;
+}
+.contacts-workspace,.codex-workspace,.developer-workspace,.research-workspace,
+.compare-workspace,.tools-workspace,.agents-workspace,.plugins-workspace,.plans-workspace,
+.admin-workspace{
+  animation:novaWorkspaceEnter .48s var(--nova-motion-spring) both;
+}
+.contacts-heading,.codex-page-heading,.dev-heading,.tool-heading,.extension-heading,.admin-heading{
+  animation:novaRiseIn .48s var(--nova-motion-spring) .035s both;
+}
+.contacts-grid .contact-card,.tool-card,.dev-panel,.agent-profile-card,.plugin-card,
+.admin-panel,.admin-stat-card,.codex-task-card,.codex-team-card,
+.codex-progress-panel,.codex-result-panel,.token-plan-card,.promo-redeem-card,
+.compare-result-card,.extension-card{
+  animation:novaCardEnter .44s var(--nova-motion-spring) both;
+}
+.contacts-grid .contact-card:nth-child(2),
+.tool-card:nth-child(2),.agent-profile-card:nth-child(2),
+.plugin-card:nth-child(2),.admin-panel:nth-child(2){animation-delay:.045s}
+.contacts-grid .contact-card:nth-child(3),
+.tool-card:nth-child(3),.agent-profile-card:nth-child(3),
+.plugin-card:nth-child(3),.admin-panel:nth-child(3){animation-delay:.09s}
+.contacts-grid .contact-card:nth-child(4),
+.tool-card:nth-child(4),.agent-profile-card:nth-child(4),
+.plugin-card:nth-child(4),.admin-panel:nth-child(4){animation-delay:.135s}
+.contacts-grid .contact-card:nth-child(5),
+.tool-card:nth-child(5),.agent-profile-card:nth-child(5),
+.plugin-card:nth-child(5){animation-delay:.18s}
+@keyframes novaRiseIn{
+  from{opacity:0;transform:translateY(11px);filter:blur(3px)}
+  to{opacity:1;transform:translateY(0);filter:blur(0)}
+}
+@keyframes novaFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes novaCardEnter{
+  from{opacity:0;transform:translateY(13px) scale(.985);filter:blur(3px)}
+  to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}
+}
+@keyframes novaPanelDrop{
+  from{opacity:0;transform:translateY(-9px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+/* Cards have a quiet lift and layered light, not a flashy old-web bounce. */
+:where(.contact-card,.tool-card,.dev-panel,.agent-profile-card,.plugin-card,
+.admin-panel,.admin-stat-card,.codex-task-card,.codex-team-card,
+.codex-progress-panel,.codex-result-panel,.token-plan-card,.promo-redeem-card,
+.compare-result-card,.extension-card){
+  transition:transform .28s var(--nova-motion-ease),border-color .25s ease,
+    box-shadow .28s ease,background-color .25s ease;
+}
+:where(.tool-card,.dev-panel,.agent-profile-card,.plugin-card,.admin-stat-card,
+.codex-task-card,.codex-team-card,.token-plan-card,.promo-redeem-card):hover{
+  transform:translateY(-3px);
+  border-color:rgba(102,190,139,.42);
+  box-shadow:0 16px 38px rgba(0,0,0,.12);
+}
+
+/* All dialogs feel like they arrive from the centre, then leave without a jump. */
+.modal-backdrop,.model-modal-backdrop,.privacy-consent-backdrop{
+  transition:opacity .25s ease,visibility .25s ease,backdrop-filter .3s ease;
+}
+.modal-backdrop.show .settings-dialog,
+.model-modal-backdrop.show .model-dialog,
+.privacy-consent-backdrop:not([hidden]) .privacy-consent-panel{
+  animation:novaDialogIn .34s var(--nova-motion-spring) both;
+}
+@keyframes novaDialogIn{
+  from{opacity:0;transform:translateY(14px) scale(.975);filter:blur(5px)}
+  to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}
+}
+.settings-dialog,.model-dialog{will-change:transform,opacity}
+.modal-close,.model-dialog-close,.voice-dialog-close{
+  transition:background .2s ease,color .2s ease,transform .25s var(--nova-motion-spring);
+}
+.modal-close:hover,.model-dialog-close:hover,.voice-dialog-close:hover{transform:rotate(90deg)}
+
+/* Small controls, model picker, badges and balance detail rows. */
+.icon-button:hover,.model-picker-wrap:hover .model-picker-button{transform:translateY(-2px)}
+.model-picker-wrap,.connection-pill{transition:filter .25s ease,transform .25s ease}
+.model-picker-wrap:hover{filter:brightness(1.08)}
+.nova-quota-card{transform-origin:top center}
+.nova-quota-card[aria-expanded="true"]{box-shadow:0 13px 30px rgba(67,145,91,.12)}
+.nova-quota-details>span{animation:novaRiseIn .28s ease both}
+.nova-quota-details>span:nth-child(2){animation-delay:.025s}
+.nova-quota-details>span:nth-child(3){animation-delay:.05s}
+.nova-quota-details>span:nth-child(4){animation-delay:.075s}
+.nova-quota-details>span:nth-child(5){animation-delay:.1s}
+.nova-quota-details>span:nth-child(6){animation-delay:.125s}
+.nickname-setup-backdrop.show .nickname-setup-dialog{animation:novaDialogIn .34s var(--nova-motion-spring) both}
+.voice-dictation-backdrop.show .voice-dictation-dialog{animation:novaDialogIn .34s var(--nova-motion-spring) both}
+
+/* Scrollbars and focus states are consistent in all scrollable workspaces. */
+:where(.contacts-page-scroll,.codex-page-scroll,.dev-page-scroll,.tool-page-scroll,
+.conversation,.history-list,.model-list,.voice-transcript){
+  scrollbar-width:thin;
+  scrollbar-color:rgba(105,162,129,.45) transparent;
+  scroll-behavior:smooth;
+}
+:where(.contacts-page-scroll,.codex-page-scroll,.dev-page-scroll,.tool-page-scroll,
+.conversation,.history-list,.model-list,.voice-transcript)::-webkit-scrollbar{width:7px;height:7px}
+:where(.contacts-page-scroll,.codex-page-scroll,.dev-page-scroll,.tool-page-scroll,
+.conversation,.history-list,.model-list,.voice-transcript)::-webkit-scrollbar-thumb{
+  border-radius:20px;background:rgba(105,162,129,.32);border:2px solid transparent;background-clip:padding-box;
+}
+:where(.contacts-page-scroll,.codex-page-scroll,.dev-page-scroll,.tool-page-scroll,
+.conversation,.history-list,.model-list,.voice-transcript)::-webkit-scrollbar-thumb:hover{
+  background:rgba(105,162,129,.58);background-clip:padding-box;
+}
+
+/* Honour the user's system-level motion preference and avoid unnecessary GPU work. */
+@media(prefers-reduced-motion:reduce){
+  .nova-startup-screen{animation-duration:.01ms!important;animation-delay:.01ms!important}
+  .nova-startup-content,.nova-startup-logo,.nova-startup-wordmark,.nova-startup-caption,
+  .nova-startup-progress i,.app-shell,.sidebar,.topbar,.sidebar-section,.sidebar-footer,
+  .welcome-screen,.hero-copy,.nova-orb-stage,.home-footer,.workspace-tab.active,
+  .contacts-heading,.codex-page-heading,.dev-heading,.tool-heading,.extension-heading,
+  .admin-heading,.contacts-grid .contact-card,.tool-card,.dev-panel,.agent-profile-card,
+  .plugin-card,.admin-panel,.admin-stat-card,.codex-task-card,.codex-team-card,
+  .codex-progress-panel,.codex-result-panel,.token-plan-card,.promo-redeem-card,
+  .message,.message.assistant .bubble,.message.user .bubble{
+    animation:none!important;
+  }
+  :where(button,a,[role="button"],input,textarea,select){transition:none!important}
+  :where(.contacts-page-scroll,.codex-page-scroll,.dev-page-scroll,.tool-page-scroll,
+  .conversation,.history-list,.model-list,.voice-transcript){scroll-behavior:auto!important}
+}
