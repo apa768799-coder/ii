@@ -1149,3 +1149,32 @@ html[data-theme="dark"] .token-plan-card{border-color:#344b3b;background:linear-
 /* Official NOVA AI Discord community links */
 .sidebar-discord-link{text-decoration:none}.sidebar-discord-link .settings-glyph{color:#9b8cff}.privacy-footer-link.discord-community-link{color:#7455b8;font-weight:800;text-decoration:none}.privacy-footer-link.discord-community-link:hover{color:#9478d5;text-decoration:underline}
 html[data-theme="dark"] .privacy-footer-link.discord-community-link{color:#b6a4ff}
+
+
+/* NOVA AI living orb — interactive, responsive and self-contained */
+.hero-art.nova-orb-stage{position:relative;width:min(38vw,370px);height:290px;aspect-ratio:auto;flex:0 0 min(38vw,370px);display:flex;align-items:center;justify-content:center;margin:0 8px 0 0;isolation:isolate;overflow:visible}
+.nova-orb-button{position:absolute;inset:0;z-index:2;display:grid;place-items:center;width:100%;height:100%;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;appearance:none;-webkit-tap-highlight-color:transparent}
+.nova-orb-button:focus-visible{outline:2px solid #65d8a2;outline-offset:-10px}
+.nova-orb-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.nova-orb-fallback{position:absolute;width:58%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 30% 25%,rgba(231,255,245,.94) 0%,rgba(142,231,190,.82) 4%,rgba(41,157,112,.95) 18%,rgba(10,83,63,.98) 48%,rgba(5,25,26,1) 76%,rgba(2,10,14,1) 100%);box-shadow:inset -18px -20px 34px rgba(0,0,0,.62),inset 7px 8px 22px rgba(201,255,230,.24),0 0 42px rgba(36,207,139,.19),0 0 90px rgba(73,95,190,.12);transition:opacity .35s ease}
+.nova-orb-webgl-ready .nova-orb-fallback{opacity:0}
+.nova-orb-ring{position:absolute;left:50%;top:46%;z-index:1;display:block;border:1px solid rgba(97,210,158,.19);border-radius:50%;pointer-events:none;transform-origin:center}
+.nova-orb-ring-a{width:76%;height:76%;transform:translate(-50%,-50%) rotateX(68deg) rotateZ(-18deg);animation:novaOrbOrbitA 20s linear infinite}
+.nova-orb-ring-b{width:68%;height:88%;border-color:rgba(143,111,225,.18);transform:translate(-50%,-50%) rotateY(64deg) rotateZ(28deg);animation:novaOrbOrbitB 27s linear infinite}
+.nova-orb-ring-c{width:88%;height:62%;border-color:rgba(73,191,158,.11);transform:translate(-50%,-50%) rotateX(73deg) rotateZ(52deg);animation:novaOrbOrbitA 34s linear infinite reverse}
+.nova-orb-stage:before{content:"";position:absolute;left:50%;top:45%;width:72%;height:72%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(49,193,132,.13),rgba(70,84,154,.06) 48%,transparent 72%);filter:blur(16px);pointer-events:none}
+.nova-orb-status{position:absolute;z-index:4;left:50%;bottom:14px;display:flex;align-items:center;justify-content:center;gap:8px;max-width:94%;padding:7px 12px;border:1px solid rgba(99,160,132,.25);border-radius:999px;background:rgba(14,26,25,.82);color:#c4e6d3;font-size:8px;font-weight:800;letter-spacing:1.15px;white-space:nowrap;box-shadow:0 8px 28px rgba(0,0,0,.18);transform:translateX(-50%);backdrop-filter:blur(12px);transition:border-color .25s,box-shadow .25s}
+.nova-orb-status-dot{width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:#79e0a9;box-shadow:0 0 10px rgba(94,231,158,.7)}
+.nova-orb-hint{position:absolute;z-index:4;left:50%;bottom:-2px;transform:translateX(-50%);color:#718b80;font-size:8px;letter-spacing:.25px;white-space:nowrap}
+.nova-orb-speaking .nova-orb-status{border-color:rgba(105,220,165,.65);box-shadow:0 0 25px rgba(66,207,143,.16),0 8px 28px rgba(0,0,0,.18)}
+.nova-orb-speaking .nova-orb-status-dot{animation:novaOrbPulse 1s ease-in-out infinite}
+@keyframes novaOrbOrbitA{from{transform:translate(-50%,-50%) rotateX(68deg) rotateZ(-18deg)}to{transform:translate(-50%,-50%) rotateX(68deg) rotateZ(342deg)}}
+@keyframes novaOrbOrbitB{from{transform:translate(-50%,-50%) rotateY(64deg) rotateZ(28deg)}to{transform:translate(-50%,-50%) rotateY(64deg) rotateZ(388deg)}}
+@keyframes novaOrbPulse{50%{opacity:.42;box-shadow:0 0 2px rgba(94,231,158,.3)}}
+html[data-theme="light"] .nova-orb-status{background:rgba(244,251,247,.88);color:#32624b;border-color:rgba(67,145,103,.28)}
+html[data-theme="light"] .nova-orb-hint{color:#718c7c}
+@media(max-width:1120px){.hero-art.nova-orb-stage{width:min(34vw,300px);height:260px;flex-basis:min(34vw,300px);margin-right:0}}
+@media(max-width:820px){.hero-art.nova-orb-stage{width:230px;height:220px;flex-basis:230px}.nova-orb-status{bottom:10px}.nova-orb-hint{bottom:-4px}}
+@media(max-width:760px){.hero-art.nova-orb-stage{width:min(82vw,320px);height:245px;flex:0 0 auto;align-self:center;margin:0 auto 8px;order:-1}}
+@media(max-height:740px) and (min-width:761px){.hero-art.nova-orb-stage{height:245px;flex-basis:min(34vw,320px)}}
+@media(prefers-reduced-motion:reduce){.nova-orb-ring,.nova-orb-speaking .nova-orb-status-dot{animation:none!important}.nova-orb-fallback{transition:none}}
