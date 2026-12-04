@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f6f9f7">
   <title>NOVA AI 2.0 — Developer Edition</title>
-  <link rel="stylesheet" href="styles.css?v=20261202-discord">
+  <link rel="stylesheet" href="styles.css?v=20261204-nova-orb">
 </head>
 <body>
 <div class="app-shell" id="appShell">
@@ -285,7 +285,17 @@
             <p class="welcome-subtitle">Идеи, код, сложные вопросы и новые проекты — соберём всё в одном месте. Начни с того, что сейчас важнее всего.</p>
             <div class="hero-actions"><button class="hero-primary" id="heroStart"><span>＋</span> Начать диалог <b>↗</b></button><div class="hero-assurance"><span class="assurance-dot"></span> История диалогов сохраняется в браузере</div></div>
           </div>
-          <div class="hero-art" aria-hidden="true"><img class="hero-emblem-image" src="assets/nova-hero.svg" alt=""></div>
+          <div class="hero-art nova-orb-stage" id="novaOrbStage">
+            <span class="nova-orb-ring nova-orb-ring-a" aria-hidden="true"></span>
+            <span class="nova-orb-ring nova-orb-ring-b" aria-hidden="true"></span>
+            <span class="nova-orb-ring nova-orb-ring-c" aria-hidden="true"></span>
+            <button class="nova-orb-button" id="novaOrbButton" type="button" aria-label="Поздороваться с помощником NOVA">
+              <span class="nova-orb-fallback" aria-hidden="true"></span>
+              <canvas class="nova-orb-canvas" id="novaOrbCanvas" aria-hidden="true"></canvas>
+            </button>
+            <div class="nova-orb-status" aria-live="polite"><span class="nova-orb-status-dot"></span><span id="novaOrbGreeting">ИИ-ПОМОЩНИК · ГОТОВ</span></div>
+            <div class="nova-orb-hint">Нажми на сферу, чтобы поздороваться</div>
+          </div>
         </div>
         <div class="section-intro"><div><span class="section-eyebrow">БЫСТРЫЙ СТАРТ</span><h2>С чего начнём?</h2></div><span class="section-caption">Выбери направление — или напиши своё</span></div>
         <div class="prompt-grid">
