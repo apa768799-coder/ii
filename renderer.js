@@ -537,6 +537,14 @@ function updateAuthUI(session) {
   $('settingsClose').hidden = !signedIn;
   $('authAccountEmail').textContent = authSession?.user?.email || '';
   $('settingsHeading').textContent = signedIn ? 'Аккаунт подключён' : 'Вход в NOVA AI';
+  const authEntry = $('authEntryButton');
+  if (authEntry) {
+    $('authEntryLabel').textContent = signedIn ? 'Мой аккаунт' : 'Войти / регистрация';
+    $('authEntryShortLabel').textContent = signedIn ? 'Аккаунт' : 'Войти';
+    authEntry.setAttribute('aria-label', signedIn ? 'Открыть мой аккаунт NOVA AI' : 'Войти или зарегистрироваться в NOVA AI');
+    authEntry.title = signedIn ? 'Мой аккаунт' : 'Войти / регистрация';
+    authEntry.classList.toggle('is-signed-in', signedIn);
+  }
   $('profileName').textContent = signedIn ? (authSession.user.email || 'Мой аккаунт') : 'Моё пространство';
   $('profileSubtitle').textContent = signedIn ? 'Аккаунт NOVA AI' : 'Войдите в аккаунт';
   setApiStatus(signedIn);
@@ -1722,6 +1730,7 @@ $('imageGenerate').addEventListener('click',generateImage);
 $('automationSave').addEventListener('click',()=>{const name=$('automationName').value.trim(),command=$('automationCommand').value.trim();if(!name||!command)return showToast('Укажи название и команду','error');if(command.length>1000)return showToast('Команда слишком длинная','error');const all=loadAutomations();all.push({id:newId(),name,command});saveAutomations(all);$('automationName').value='';$('automationCommand').value='';showToast('Сценарий сохранён')});
 $('automationRun').addEventListener('click',()=>{const first=loadAutomations()[0];if(!first)return showToast('Сначала сохрани сценарий','error');setWorkspace('developer');if(!devProject)return showToast('Сначала открой папку проекта','error');$('devTerminalCommand').value=first.command;runTerminalCommand()});
 $('settingsOpen').addEventListener('click', openSettings);
+$('authEntryButton').addEventListener('click', openSettings);
 $('settingsTop').addEventListener('click', openSettings);
 $('settingsClose').addEventListener('click', closeSettings);
 $('settingsModal').addEventListener('click', e => { if (e.target === $('settingsModal')) closeSettings(); });
