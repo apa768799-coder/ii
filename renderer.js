@@ -392,7 +392,8 @@ function renderHistory(filter = '') {
     const searchable = `${c.title || ''} ${c.messages.map(m => m.content).join(' ')}`.toLocaleLowerCase('ru');
     return searchable.includes(q);
   }).sort(sortChats);
-  $('historyCount').textContent = String(conversations.length);
+  const historyCount = $('historyCount');
+  if (historyCount) historyCount.textContent = String(conversations.length);
   const pinned = filtered.filter(c => c.pinned);
   const recent = filtered.filter(c => !c.pinned);
   const renderList = (target, items, emptyText) => {
@@ -600,7 +601,7 @@ async function ensureFirebaseProfile(user) {
 
 async function exchangeFirebaseSession(user) {
   if (!user || !user.email) throw new Error('В Firebase-аккаунте не найден email.');
-  const idToken = await user.getIdToken(true);
+  const idToken = await user.getIdToken();
   const response = await fetch(NOVA_SUPABASE_URL + '/functions/v1/nova-auth-bridge', {
     method: 'POST',
     headers: {
@@ -744,19 +745,64 @@ async function deleteFirebaseConversation(chatId) {
   await batch.commit();
 }
 
+async function restoreFirebaseSession(user) {
+  if (!user?.uid) throw new Error('Firebase-сессия не содержит идентификатор пользователя.');
+  if (!supabaseClient) throw new Error('Библиотека Supabase не загрузилась.');
+
+  // Reuse a persisted Supabase session that is already linked to this Firebase UID.
+  // This avoids issuing and consuming a new magic link on every page reload.
+  const { data, error } = await supabaseClient.auth.getSession();
+  if (error) throw error;
+  const existingSession = data?.session || null;
+  const linkedFirebaseUid = existingSession?.user?.user_metadata?.firebase_uid;
+
+  if (existingSession?.user && linkedFirebaseUid === user.uid) {
+    authSession = existingSession;
+    novaFirebaseUser = user;
+    activateConversationScope(user.uid, user.email || '');
+    updateAuthUI(existingSession);
+
+    // Restore cloud history after the UI is already authenticated.
+    // Firestore hiccups must never invalidate a valid Supabase session.
+    syncFirebaseConversations().catch(error => {
+      console.warn('[NOVA] Background chat restore deferred:', error?.message || error);
+    });
+    return existingSession;
+  }
+
+  // First login, expired/revoked backend session, or a different identity:
+  // verify Firebase again and securely establish the linked Supabase session.
+  return exchangeFirebaseSession(user);
+}
+
 async function handleFirebaseUser(user) {
   if (!user) {
     novaFirebaseUser = null;
-    await initializeFirebaseAuth();
+    await initializeSupabaseAuth();
     return;
   }
   if (novaFirebaseAuthBusy) return;
   novaFirebaseAuthBusy = true;
   try {
-    await exchangeFirebaseSession(user);
+    await restoreFirebaseSession(user);
   } catch (error) {
-    console.error('[NOVA] Firebase sign-in bridge failed:', error);
-    $('authStatus').textContent = error?.message || 'Не удалось войти через Firebase.';
+    console.error('[NOVA] Firebase session restore failed:', error);
+    $('authStatus').textContent = error?.message || 'Не удалось восстановить сессию NOVA AI.';
+
+    // Preserve a matching backend session if token refresh had a transient error.
+    try {
+      const { data } = await supabaseClient.auth.getSession();
+      const session = data?.session || null;
+      if (session?.user?.user_metadata?.firebase_uid === user.uid) {
+        authSession = session;
+        novaFirebaseUser = user;
+        activateConversationScope(user.uid, user.email || '');
+        updateAuthUI(session);
+        return;
+      }
+    } catch (restoreError) {
+      console.warn('[NOVA] Fallback session check failed:', restoreError?.message || restoreError);
+    }
     updateAuthUI(null);
   } finally {
     novaFirebaseAuthBusy = false;
