@@ -34,6 +34,22 @@ jobs:
           const js = fs.readFileSync('renderer.js', 'utf8');
           const css = fs.readFileSync('styles.css', 'utf8');
 
+          const htmlIds = [...html.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]);
+          const duplicateIds = htmlIds.filter((id, index) => htmlIds.indexOf(id) !== index);
+          if (duplicateIds.length) throw new Error('Duplicate HTML ids: ' + [...new Set(duplicateIds)].join(', '));
+
+          const idSet = new Set(htmlIds);
+          const directRefs = [...new Set([...js.matchAll(/\\$\\(['"]([^'"]+)['"]\\)/g)].map(match => match[1]))];
+          const optionalRefs = {
+            historyCount: "if (historyCount) historyCount.textContent"
+          };
+          const missingRefs = directRefs.filter(id => !idSet.has(id));
+          for (const id of missingRefs) {
+            if (!optionalRefs[id] || !js.includes(optionalRefs[id])) {
+              throw new Error('Missing unguarded DOM reference: ' + id);
+            }
+          }
+
           const requiredIds = [
             'brandHomeLink',
             'voiceBtn',
@@ -45,11 +61,21 @@ jobs:
             'voiceSend'
           ];
           for (const id of requiredIds) {
-            if (!html.includes('id="' + id + '"')) throw new Error('Missing HTML id: ' + id);
+            if (!idSet.has(id)) throw new Error('Missing HTML id: ' + id);
           }
           for (const id of ['voiceDictationModal','voiceTranscript','voiceSend']) {
             if (!js.includes("$('" + id + "')")) throw new Error('Missing JS binding: ' + id);
           }
+          if (!js.includes('async function restoreFirebaseSession') ||
+              !js.includes('linkedFirebaseUid === user.uid')) {
+            throw new Error('Firebase/Supabase persisted-session restore is missing');
+          }
+          if (!js.includes('if (historyCount) historyCount.textContent')) {
+            throw new Error('Removed history counter is not null-safe');
+          }
+          const modelSelect = html.match(/<select id="modelSelect"[\\s\\S]*?<\\/select>/);
+          const modelCount = modelSelect ? (modelSelect[0].match(/<option\\b/g) || []).length : 0;
+          if (modelCount < 24) throw new Error('Expected at least 24 model options, found ' + modelCount);
           if (!css.includes('.voice-dictation-backdrop.show')) throw new Error('Voice modal styles missing');
           if (js.includes("$('voiceBtn').addEventListener('click', () => {")) {
             throw new Error('Legacy chat voice handler is still present');
