@@ -892,7 +892,7 @@ function scrollToBottom() {
   const startTop = panel.scrollTop;
   const initialTarget = Math.max(0, panel.scrollHeight - panel.clientHeight);
   const distance = initialTarget - startTop;
-  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const reducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false;
   if (reducedMotion || Math.abs(distance) < 12) {
     panel.scrollTop = initialTarget;
     conversationScrollFrame = 0;
