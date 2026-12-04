@@ -56,7 +56,10 @@ jobs:
             'novaQuotaSpentDetail','novaQuotaReservedDetail','novaQuotaMonthlyDetail',
             'novaQuotaBonusDetail','novaQuotaTotalDetail',
             'authNickname','nicknameSetupModal','nicknameSetupInput',
-            'nicknameSetupSave','profileNicknameInput','profileNicknameSave'
+            'nicknameSetupSave','profileNicknameInput','profileNicknameSave',
+            'navNanoBanana','nanoBananaWorkspace','nanoBananaPrompt','nanoBananaPromptCount',
+            'nanoBananaModel','nanoBananaModelHint','nanoBananaSize','nanoBananaGenerate',
+            'nanoBananaStatus','nanoBananaResult'
           ];
           for (const id of requiredIds) {
             if (!idSet.has(id)) throw new Error('Missing HTML id: ' + id);
@@ -95,6 +98,22 @@ jobs:
           if (!js.includes("setWorkspace('contacts')") ||
               !js.includes("contacts:'contactsWorkspace'")) {
             throw new Error('Contacts workspace navigation is not wired');
+          }
+          if (!js.includes("setWorkspace('nanoBanana')") ||
+              !js.includes("nanoBanana:'nanoBananaWorkspace'") ||
+              !js.includes("body: { action: 'image', model, prompt, size }") ||
+              !js.includes("async function generateNanoBananaImage()")) {
+            throw new Error('Nano Banana workspace or generation request is not wired');
+          }
+          const nanoSelect = html.match(/<select id="nanoBananaModel"[\\s\\S]*?<\\/select>/);
+          const nanoModelIds = nanoSelect ? [...nanoSelect[0].matchAll(/value="([^"]+)"/g)].map(match => match[1]) : [];
+          for (const modelId of ['gemini-3.1-flash-image','gemini-nano-banana-2.1','gemini-3-pro-image','gemini-3.1-flash-lite-image']) {
+            if (!nanoModelIds.includes(modelId)) throw new Error('Nano Banana model option missing: ' + modelId);
+          }
+          if (!css.includes('.nano-banana-workspace') ||
+              !css.includes('.nano-preview-image') ||
+              !css.includes('.nano-generate-button')) {
+            throw new Error('Nano Banana styling is missing');
           }
 
           const modelSelect = html.match(/<select id="modelSelect"[\s\S]*?<\/select>/);
