@@ -1181,7 +1181,7 @@ html[data-theme="light"] .nova-orb-hint{color:#718c7c}
 
 
 /* Dedicated sign-in / registration entry in the NOVA top bar */
-.auth-entry-button{height:35px;display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;padding:0 12px;border:1px solid #65bd91;border-radius:10px;background:linear-gradient(112deg,#a8eac2,#72cda0);color:#163326;font:750 10px inherit;white-space:nowrap;cursor:pointer;box-shadow:0 5px 18px rgba(67,184,126,.13);transition:transform .16s,filter .16s,box-shadow .16s}
+.auth-entry-button{height:35px;display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;padding:0 12px;border:1px solid #65bd91;border-radius:10px;background:linear-gradient(112deg,#a8eac2,#72cda0);color:#163326;font:750 10px var(--display);white-space:nowrap;cursor:pointer;box-shadow:0 5px 18px rgba(67,184,126,.13);transition:transform .16s,filter .16s,box-shadow .16s}
 .auth-entry-button:hover{filter:brightness(1.05);transform:translateY(-1px);box-shadow:0 7px 22px rgba(67,184,126,.2)}
 .auth-entry-button:focus-visible{outline:2px solid #7edbad;outline-offset:3px}
 .auth-entry-icon{font-size:14px;line-height:1}
