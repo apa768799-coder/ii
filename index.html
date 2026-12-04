@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f6f9f7">
   <title>NOVA AI 2.0 — Developer Edition</title>
-  <link rel="stylesheet" href="styles.css?v=20261204-nova-orb">
+  <link rel="stylesheet" href="styles.css?v=20261204-auth-entry">
 </head>
 <body>
 <div class="app-shell" id="appShell">
@@ -64,6 +64,7 @@
       </div>
       <div class="topbar-actions">
         <div class="connection-pill" id="apiStatus"><span class="status-dot"></span><span id="apiStatusText">Нужен вход</span></div>
+        <button id="authEntryButton" class="auth-entry-button" type="button" aria-label="Войти или зарегистрироваться" title="Войти или зарегистрироваться"><span class="auth-entry-icon" aria-hidden="true">♙</span><span id="authEntryLabel" class="auth-entry-label">Войти / регистрация</span><span id="authEntryShortLabel" class="auth-entry-short-label">Войти</span></button>
         <div class="model-picker-wrap" title="Выбрать ИИ под задачу">
           <button id="modelPickerButton" class="model-picker-button" type="button" aria-haspopup="dialog" aria-expanded="false">
             <span class="model-icon">✳</span><span class="model-picker-copy"><strong id="modelCurrentName">GLM 5.3 FlashX</strong><small id="modelCurrentHint">Универсальные задачи и быстрые правки</small></span><span class="select-chevron">⌄</span>
@@ -489,7 +490,7 @@ window.NOVA_SUPABASE_CONFIG = {
 <script src="firebase-client.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.9.0/mammoth.browser.min.js"></script>
-<script src="renderer.js?v=20261201-senioradmin"></script>
+<script src="renderer.js?v=20261204-auth-entry"></script>
 <script>
 /* NOVA AI Orb: lightweight interactive WebGL sphere, no external library required. */
 (function initNovaOrb(){
