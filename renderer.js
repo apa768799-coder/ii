@@ -1912,13 +1912,10 @@ async function readAnalysisFiles(list){
 async function analyzeFiles(){if(!analysisFiles.length)return showToast('Добавь файлы для анализа','error');const question=$('analysisQuestion').value.trim()||'Проанализируй файлы, выдели ключевые факты, ошибки и рекомендации.';const textParts=analysisFiles.filter(f=>f.type==='text').map(f=>'--- '+f.name+' ---\n'+f.content);const imageParts=analysisFiles.filter(f=>f.type==='image').slice(0,3).map(f=>({type:'image_url',image_url:{url:f.content}}));const content=[{type:'text',text:question+'\n\n'+textParts.join('\n\n')},...imageParts];if(content.length>8)return showToast('Слишком много вложений','error');const access=await getAccessToken();if(!access)return;busy=true;$('analysisRun').disabled=true;try{const answer=await invokeNovaModel(model,[systemPrompt,{role:'user',content}]);lastAssistantAnswer=answer;showToast('Анализ завершён');const chat=answer;const section=document.createElement('div');section.className='tool-result';section.innerHTML=formatText(chat).html;$('analysisRun').parentElement.append(section)}catch(e){showToast(e.message||'Не удалось проанализировать файлы','error')}finally{busy=false;$('analysisRun').disabled=false}}
 let nanoBananaBusy = false;
 function updateNanoBananaModelHint() {
-  const hints = {
-    'gemini-nano-banana-2.1': 'Актуальная модель семейства · 1K / 2K / 4K в поддерживаемом API',
-    'gemini-3.1-flash-image': 'Баланс скорости и качества · генерация и редактирование',
-    'gemini-3-pro-image': 'Профессиональная детализация и сложные композиции',
-    'gemini-3.1-flash-lite-image': 'Более быстрая и лёгкая генерация'
-  };
-  $('nanoBananaModelHint').textContent = hints[$('nanoBananaModel').value] || 'Модель Nano Banana';
+  const modelId = $('nanoBananaModel').value.trim();
+  $('nanoBananaModelHint').textContent = modelId
+    ? 'ID введён. Доступность проверит APInex при отправке запроса.'
+    : 'Введи точный ID image-модели, доступной твоему API-ключу APInex.';
 }
 
 async function generateNanoBananaImage() {
@@ -1928,6 +1925,12 @@ async function generateNanoBananaImage() {
   const size = $('nanoBananaSize').value;
   const button = $('nanoBananaGenerate');
   const status = $('nanoBananaStatus');
+  if (!model) {
+    status.textContent = 'Укажи точный ID image-модели APInex, доступной твоему API-ключу.';
+    status.classList.add('is-error');
+    $('nanoBananaModel').focus();
+    return;
+  }
   if (!prompt) {
     status.textContent = 'Сначала опиши изображение.';
     status.classList.add('is-error');
@@ -2218,6 +2221,7 @@ $('voiceAssistantAsk').addEventListener('click',()=>{const value=$('voiceAssista
 $('voiceAssistantSpeak').addEventListener('click',()=>{if(!lastAssistantAnswer)return showToast('Пока нечего озвучивать','error');if(!('speechSynthesis'in window))return showToast('Озвучивание не поддерживается','error');speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(lastAssistantAnswer.slice(0,12000));utterance.lang='ru-RU';speechSynthesis.speak(utterance)});
 $('voiceAssistantStop').addEventListener('click',()=>{if(recognition){try{recognition.stop()}catch{}recognition=null}if('speechSynthesis'in window)speechSynthesis.cancel();$('voiceAssistantStatus').textContent='Микрофон и озвучивание остановлены'});
 $('imageGenerate').addEventListener('click',generateImage);
+$('nanoBananaModel').addEventListener('input', updateNanoBananaModelHint);
 $('nanoBananaGenerate').addEventListener('click', generateNanoBananaImage);
 $('nanoBananaModel').addEventListener('change', updateNanoBananaModelHint);
 $('nanoBananaPrompt').addEventListener('input', () => { $('nanoBananaPromptCount').textContent = $('nanoBananaPrompt').value.length.toLocaleString('ru-RU') + ' / 12 000'; });
