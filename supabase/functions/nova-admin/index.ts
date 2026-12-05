@@ -1,11 +1,20 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://apa768799-coder.github.io",
-  "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Vary": "Origin",
-};
+const ALLOWED_ORIGINS = new Set([
+  "https://nova-neural.github.io",
+  "https://apa768799-coder.github.io",
+]);
+function corsHeadersFor(origin: string | null = null) {
+  const responseOrigin = origin && ALLOWED_ORIGINS.has(origin)
+    ? origin
+    : "https://nova-neural.github.io";
+  return {
+    "Access-Control-Allow-Origin": responseOrigin,
+    "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
 const MODELS = [
   "free/glm-5.3-flashx","free/hy4-flash","free/gemini-4-hydrogen","free/mimo-v2.6-pro",
   "free/qwen-3.8-max","free/kimi-k3","free/deepseek-v4.1-flash","free/gemini-3.8-flash",
@@ -14,8 +23,8 @@ const MODELS = [
   "free/minimax-m3","free/claude-sonnet-4.6","free/claude-opus-4.6","free/gemini-3.1-pro",
   "free/kimi-k2.8","free/drex-v2.0","free/jev-1.13","free/deepseek-v4-flash-0731",
 ];
-function json(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+function json(data: unknown, status = 200, origin: string | null = null) {
+  return new Response(JSON.stringify(data), { status, headers: { ...corsHeadersFor(origin), "Content-Type": "application/json" } });
 }
 function safeNumber(value: unknown) {
   const number = Number(value);
@@ -249,94 +258,94 @@ async function dashboard(admin: ReturnType<typeof createClient>, actorRole: stri
   return fullDashboard;
 }
 Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("Origin");
+  const respond = (data: unknown, status = 200) => json(data, status, origin);
   if (req.method === "OPTIONS") {
-    const origin = req.headers.get("Origin") || "";
-    if (origin && origin !== "https://apa768799-coder.github.io") return new Response("Forbidden", { status: 403, headers: corsHeaders });
-    return new Response("ok", { headers: corsHeaders });
+    if (origin && !ALLOWED_ORIGINS.has(origin)) return new Response("Forbidden", { status: 403 });
+    return new Response("ok", { headers: corsHeadersFor(origin) });
   }
-  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  const origin = req.headers.get("Origin") || "";
-  if (origin && origin !== "https://apa768799-coder.github.io") return json({ error: "Origin not allowed" }, 403);
+  if (req.method !== "POST") return respond({ error: "Method not allowed" }, 405);
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return respond({ error: "Origin not allowed" }, 403);
   const authHeader = req.headers.get("Authorization") || "";
   const token = authHeader.match(/^Bearer\s+(\S+)$/i)?.[1];
-  if (!token) return json({ error: "Войди в NOVA AI." }, 401);
+  if (!token) return respond({ error: "Войди в NOVA AI." }, 401);
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!supabaseUrl || !anonKey || !serviceRoleKey) return json({ error: "Сервер панели не настроен." }, 500);
+  if (!supabaseUrl || !anonKey || !serviceRoleKey) return respond({ error: "Сервер панели не настроен." }, 500);
   const auth = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: authData, error: authError } = await auth.auth.getUser(token);
-  if (authError || !authData.user) return json({ error: "Сессия истекла. Войди снова." }, 401);
+  if (authError || !authData.user) return respond({ error: "Сессия истекла. Войди снова." }, 401);
   const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: adminRow, error: roleError } = await admin.from("nova_admin_users").select("user_id,role").eq("user_id", authData.user.id).maybeSingle();
   if (roleError) {
     console.error("NOVA admin role lookup failed:", roleError.message);
-    return json({ error: "Не удалось проверить права администратора." }, 500);
+    return respond({ error: "Не удалось проверить права администратора." }, 500);
   }
-  if (!adminRow || !["owner", "senior", "junior"].includes(adminRow.role)) return json({ error: "Доступ запрещён: у аккаунта нет прав администратора." }, 403);
+  if (!adminRow || !["owner", "senior", "junior"].includes(adminRow.role)) return respond({ error: "Доступ запрещён: у аккаунта нет прав администратора." }, 403);
   const actorRole = adminRow.role;
   let body: any;
-  try { body = await req.json(); } catch { return json({ error: "Некорректный JSON." }, 400); }
+  try { body = await req.json(); } catch { return respond({ error: "Некорректный JSON." }, 400); }
   const action = body?.action || "overview";
   try {
-    if (action === "overview") return json({ success: true, dashboard: await dashboard(admin, actorRole) });
+    if (action === "overview") return respond({ success: true, dashboard: await dashboard(admin, actorRole) });
     if (action === "set_role") {
-      if (actorRole !== "owner") return json({ error: "Только главный администратор может выдавать роли." }, 403);
+      if (actorRole !== "owner") return respond({ error: "Только главный администратор может выдавать роли." }, 403);
       const targetUserId = typeof body.user_id === "string" ? body.user_id : "";
       const targetRole = body.role;
       const ownerId = "4cfe34e9-c7dd-49d6-b961-d856081bc9da";
-      if (!targetUserId || !/^[0-9a-f-]{36}$/i.test(targetUserId)) return json({ error: "Выбери пользователя." }, 400);
-      if (targetUserId === ownerId) return json({ error: "Роль главного администратора защищена." }, 400);
+      if (!targetUserId || !/^[0-9a-f-]{36}$/i.test(targetUserId)) return respond({ error: "Выбери пользователя." }, 400);
+      if (targetUserId === ownerId) return respond({ error: "Роль главного администратора защищена." }, 400);
       if (targetRole === "junior" || targetRole === "senior") {
         const { data: target, error: targetError } = await admin.auth.admin.getUserById(targetUserId);
-        if (targetError || !target?.user) return json({ error: "Пользователь не найден." }, 404);
+        if (targetError || !target?.user) return respond({ error: "Пользователь не найден." }, 404);
         const roleNote = targetRole === "senior"
           ? "Старший администратор: почти все функции панели, месячная квота 1 000 000 токенов"
           : "Младший администратор: просмотр пользователей и истории запросов";
         const { error } = await admin.from("nova_admin_users").upsert({ user_id: targetUserId, role: targetRole, note: roleNote }, { onConflict: "user_id" });
         if (error) throw error;
-        return json({ success: true, role: targetRole });
+        return respond({ success: true, role: targetRole });
       }
       if (targetRole === "none") {
         const { data: existing, error: existingError } = await admin.from("nova_admin_users").select("role").eq("user_id", targetUserId).maybeSingle();
         if (existingError) throw existingError;
-        if (existing?.role === "owner") return json({ error: "Нельзя снять или изменить роль владельца." }, 403);
+        if (existing?.role === "owner") return respond({ error: "Нельзя снять или изменить роль владельца." }, 403);
         const { error } = await admin.from("nova_admin_users").delete().eq("user_id", targetUserId).in("role", ["junior", "senior"]);
         if (error) throw error;
-        return json({ success: true, role: "none" });
+        return respond({ success: true, role: "none" });
       }
-      return json({ error: "Можно выдать младшего или старшего администратора либо снять роль." }, 400);
+      return respond({ error: "Можно выдать младшего или старшего администратора либо снять роль." }, 400);
     }
-    if (!["owner", "senior"].includes(actorRole)) return json({ error: "Это действие доступно старшему администратору и владельцу." }, 403);
-    if (action === "test_models") return json({ success: true, test: await testAllModels(admin, authData.user.id) });
+    if (!["owner", "senior"].includes(actorRole)) return respond({ error: "Это действие доступно старшему администратору и владельцу." }, 403);
+    if (action === "test_models") return respond({ success: true, test: await testAllModels(admin, authData.user.id) });
     if (action === "create_promo") {
       const code = typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
       const bonus = Number(body.bonus_tokens);
       const maximum = Number(body.max_redemptions);
-      if (!/^[A-Z0-9_-]{4,32}$/.test(code)) return json({ error: "Код: 4–32 символа, только A–Z, цифры, дефис и подчёркивание." }, 400);
+      if (!/^[A-Z0-9_-]{4,32}$/.test(code)) return respond({ error: "Код: 4–32 символа, только A–Z, цифры, дефис и подчёркивание." }, 400);
       const maximumBonus = actorRole === "senior" ? 1000000 : 1000000000;
       if (!Number.isSafeInteger(bonus) || bonus < 1 || bonus > maximumBonus) {
-        return json({ error: actorRole === "senior"
+        return respond({ error: actorRole === "senior"
           ? "Старший администратор может создавать промокоды с бонусом от 1 до 1 000 000 токенов."
           : "Бонус должен быть от 1 до 1 000 000 000 токенов." }, 400);
       }
-      if (!Number.isSafeInteger(maximum) || maximum < 1 || maximum > 1000000) return json({ error: "Лимит активаций должен быть от 1 до 1 000 000." }, 400);
+      if (!Number.isSafeInteger(maximum) || maximum < 1 || maximum > 1000000) return respond({ error: "Лимит активаций должен быть от 1 до 1 000 000." }, 400);
       const { data, error } = await admin.from("nova_promo_codes").insert({ code, bonus_tokens: bonus, max_redemptions: maximum, redeemed_count: 0, is_active: true }).select("code,bonus_tokens,max_redemptions,redeemed_count,is_active,created_at").single();
-      if (error) return json({ error: error.code === "23505" ? "Такой промокод уже существует." : "Не удалось создать промокод." }, error.code === "23505" ? 409 : 500);
-      return json({ success: true, promo: data });
+      if (error) return respond({ error: error.code === "23505" ? "Такой промокод уже существует." : "Не удалось создать промокод." }, error.code === "23505" ? 409 : 500);
+      return respond({ success: true, promo: data });
     }
     if (action === "toggle_promo") {
       const code = typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
       const isActive = body.is_active === true;
-      if (!code) return json({ error: "Не указан промокод." }, 400);
+      if (!code) return respond({ error: "Не указан промокод." }, 400);
       const { data, error } = await admin.from("nova_promo_codes").update({ is_active: isActive }).eq("code", code).select("code,bonus_tokens,max_redemptions,redeemed_count,is_active,created_at").maybeSingle();
       if (error) throw error;
-      if (!data) return json({ error: "Промокод не найден." }, 404);
-      return json({ success: true, promo: data });
+      if (!data) return respond({ error: "Промокод не найден." }, 404);
+      return respond({ success: true, promo: data });
     }
-    return json({ error: "Неизвестное действие панели." }, 400);
+    return respond({ error: "Неизвестное действие панели." }, 400);
   } catch (error) {
     console.error("NOVA admin action failed:", error);
-    return json({ error: "Не удалось выполнить действие панели." }, 500);
+    return respond({ error: "Не удалось выполнить действие панели." }, 500);
   }
 });
