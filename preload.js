@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('nova', {
   readProjectFile: relativePath => ipcRenderer.invoke('project:read', relativePath),
   saveProjectFile: data => ipcRenderer.invoke('project:save', data),
   runTerminal: command => ipcRenderer.invoke('terminal:run', command),
+  attachTerminal: id => ipcRenderer.invoke('terminal:attach', id),
   writeTerminal: data => ipcRenderer.invoke('terminal:write', data),
   stopTerminal: id => ipcRenderer.invoke('terminal:stop', id),
   onTerminalData: callback => {
