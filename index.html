@@ -52,7 +52,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261204-nano-banana-1">
+  <link rel="stylesheet" href="styles.css?v=20261205-mobile-1">
 </head>
 <body>
 <div class="nova-startup-screen" id="novaStartupScreen" aria-hidden="true">
@@ -106,12 +106,21 @@
       <div class="profile-row"><div class="profile-avatar">N</div><div class="profile-info"><strong id="profileName">Моё пространство</strong><small id="profileSubtitle">Войдите в аккаунт</small></div></div>
     </div>
   </aside>
+  <button id="mobileDrawerBackdrop" class="mobile-drawer-backdrop" type="button" aria-label="Закрыть историю"></button>
 
   <main class="main-area">
     <header class="topbar">
       <div class="topbar-left">
         <button class="icon-button sidebar-toggle" id="sidebarToggle" title="Свернуть боковую панель" aria-label="Свернуть боковую панель"><svg viewBox="0 0 20 20"><rect x="2.5" y="3" width="15" height="14" rx="2"/><path d="M7 3v14"/></svg></button>
         <div class="topbar-title"><span class="tiny-label" id="workspaceEyebrow">ЛИЧНАЯ МАСТЕРСКАЯ</span><div class="title-line"><strong id="chatTitle">Новый диалог</strong><button id="renameChat" class="rename-button" title="Переименовать диалог" aria-label="Переименовать диалог">✎</button></div></div>
+        <div class="mobile-quick-actions" aria-label="Быстрая навигация">
+          <button id="mobileHistoryButton" class="mobile-quick-button" type="button" aria-expanded="false" aria-controls="sidebar">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h9"/><circle cx="15.5" cy="14.5" r="2.2"/></svg><span>История</span>
+          </button>
+          <button id="mobileSectionsButton" class="mobile-quick-button mobile-sections-trigger" type="button" aria-expanded="false" aria-haspopup="menu" aria-controls="mobileSectionsMenu">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.7" y="2.7" width="6" height="6" rx="1.2"/><rect x="11.3" y="2.7" width="6" height="6" rx="1.2"/><rect x="2.7" y="11.3" width="6" height="6" rx="1.2"/><rect x="11.3" y="11.3" width="6" height="6" rx="1.2"/></svg><span>Разделы</span>
+          </button>
+        </div>
         <nav class="workspace-switcher" aria-label="Разделы NOVA">
           <button id="navChat" class="workspace-tab active" type="button" aria-current="page"><span class="workspace-tab-icon">◉</span> Чат</button>
           <button id="navAdmin" class="workspace-tab admin-tab" type="button" hidden>▦ ADMIN</button>
@@ -160,7 +169,8 @@
         <button id="themeToggle" class="icon-button theme-toggle" type="button" title="Включить тёмную тему" aria-label="Включить тёмную тему"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.6 12.8A7 7 0 0 1 7.2 3.4a7.1 7.1 0 1 0 9.4 9.4Z"/></svg></button>
         <button id="settingsTop" class="icon-button" title="Настройки" aria-label="Настройки"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3"/><path d="m10 2 .8 1.8 2 .8 1.8-.8 1.2 1.2-.8 1.8.8 2L17.6 10v1.7l-1.8.8-.8 2 .8 1.8-1.2 1.2-1.8-.8-2 .8L10 19l-.8-1.8-2-.8-1.8.8-1.2-1.2.8-1.8-.8-2-1.8-.8v-1.7l1.8-.8.8-2-.8-1.8 1.2-1.2 1.8.8 2-.8z"/></svg></button>
       </div>
-    </header>
+          <div id="mobileSectionsMenu" class="mobile-sections-menu" role="menu" aria-label="Выбор раздела" hidden></div>
+</header>
 
     <section class="contacts-workspace" id="contactsWorkspace" hidden>
       <div class="contacts-page-scroll">
@@ -707,7 +717,7 @@ window.NOVA_SUPABASE_CONFIG = {
 <script defer src="firebase-client.js"></script>
 
 
-<script defer src="renderer.js?v=20261204-nano-banana-1"></script>
+<script defer src="renderer.js?v=20261205-mobile-1"></script>
 <script>
 /* NOVA AI Orb: lightweight interactive WebGL sphere, no external library required. */
 (function initNovaOrb(){
