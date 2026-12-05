@@ -25,6 +25,10 @@ jobs:
         run: |
           node --check renderer.js
           node --check firebase-client.js
+          node --check main.js
+          node --check preload.js
+          node --check community.js
+          node --check support.js
 
       - name: Check NOVA UI, contacts, auth and DOM references
         run: |
@@ -33,6 +37,35 @@ jobs:
           const html = fs.readFileSync('index.html', 'utf8');
           const js = fs.readFileSync('renderer.js', 'utf8');
           const css = fs.readFileSync('styles.css', 'utf8');
+          const supportJs = fs.readFileSync('support.js', 'utf8');
+          const authBridge = fs.readFileSync('supabase/functions/nova-auth-bridge/index.ts', 'utf8');
+          const adminFunction = fs.readFileSync('supabase/functions/nova-admin/index.ts', 'utf8');
+          const mainProcess = fs.readFileSync('main.js', 'utf8');
+          const preload = fs.readFileSync('preload.js', 'utf8');
+
+          if (js.includes('apa768799-coder.github.io/ii/') ||
+              !js.includes('https://nova-neural.github.io/')) {
+            throw new Error('Renderer contains a stale website URL or is missing the new redirect.');
+          }
+          if (!authBridge.includes('if (!firebaseUser.emailVerified)') ||
+              !authBridge.includes('const randomPassword = crypto.randomUUID();') ||
+              authBridge.includes('crypto.randomUUID()}-')) {
+            throw new Error('Firebase bridge email verification or temporary password safeguards are invalid.');
+          }
+          if (!adminFunction.includes('https://nova-neural.github.io') ||
+              !adminFunction.includes('ALLOWED_ORIGINS.has(origin)')) {
+            throw new Error('Admin API CORS does not allow the new NOVA site domain.');
+          }
+          if (supportJs.includes('signInWithPassword') || supportJs.includes('.auth.signUp(') ||
+              !supportJs.includes('client.auth.getSession()')) {
+            throw new Error('Support center must reuse the primary NOVA session, not create standalone accounts.');
+          }
+          if (!mainProcess.includes("ipcMain.handle('terminal:attach'") ||
+              !preload.includes("attachTerminal: id => ipcRenderer.invoke('terminal:attach', id)") ||
+              !js.includes('window.nova.attachTerminal(session.id)')) {
+            throw new Error('Terminal output buffering/attachment is not wired end-to-end.');
+          }
+
 
           const htmlIds = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
           const duplicateIds = htmlIds.filter((id, index) => htmlIds.indexOf(id) !== index);
