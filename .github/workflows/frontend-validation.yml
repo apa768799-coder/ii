@@ -164,12 +164,12 @@ jobs:
           }
 
           const seoPages = [
-            ['index.html', 'https://apa768799-coder.github.io/ii/'],
-            ['about.html', 'https://apa768799-coder.github.io/ii/about.html'],
-            ['community.html', 'https://apa768799-coder.github.io/ii/community.html'],
-            ['support.html', 'https://apa768799-coder.github.io/ii/support.html'],
-            ['public-offer.html', 'https://apa768799-coder.github.io/ii/public-offer.html'],
-            ['privacy-policy.html', 'https://apa768799-coder.github.io/ii/privacy-policy.html']
+            ['index.html', 'https://nova-neural.github.io/'],
+            ['about.html', 'https://nova-neural.github.io/about.html'],
+            ['community.html', 'https://nova-neural.github.io/community.html'],
+            ['support.html', 'https://nova-neural.github.io/support.html'],
+            ['public-offer.html', 'https://nova-neural.github.io/public-offer.html'],
+            ['privacy-policy.html', 'https://nova-neural.github.io/privacy-policy.html']
           ];
           for (const [page, canonical] of seoPages) {
             const pageHtml = fs.readFileSync(page, 'utf8');
@@ -203,7 +203,7 @@ jobs:
           const robots = fs.readFileSync('robots.txt', 'utf8');
           if (!robots.includes('User-agent: *') ||
               !robots.includes('Allow: /') ||
-              !robots.includes('Sitemap: https://apa768799-coder.github.io/ii/sitemap.xml')) {
+              !robots.includes('Sitemap: https://nova-neural.github.io/sitemap.xml')) {
             throw new Error('robots.txt crawler rules or sitemap reference are missing');
           }
 
