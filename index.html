@@ -233,14 +233,9 @@
 
             <div class="nano-options-grid">
               <div class="nano-option">
-                <label class="nano-field-label" for="nanoBananaModel">МОДЕЛЬ</label>
-                <select id="nanoBananaModel">
-                  <option value="gemini-3.1-flash-image" selected>Nano Banana 2</option>
-                  <option value="gemini-nano-banana-2.1">Nano Banana 2.1</option>
-                  <option value="gemini-3-pro-image">Nano Banana Pro</option>
-                  <option value="gemini-3.1-flash-lite-image">Nano Banana 2 Lite</option>
-                </select>
-                <small id="nanoBananaModelHint">Баланс скорости и качества</small>
+                <label class="nano-field-label" for="nanoBananaModel">ID IMAGE-МОДЕЛИ APINEX</label>
+                <input id="nanoBananaModel" type="text" maxlength="160" autocomplete="off" spellcheck="false" placeholder="Например, точный ID из каталога твоего API-ключа">
+                <small id="nanoBananaModelHint">Укажи действительный ID image-модели, доступной твоему API-ключу. ID чат-моделей не подходят.</small>
               </div>
               <div class="nano-option">
                 <label class="nano-field-label" for="nanoBananaSize">ФОРМАТ</label>
@@ -255,7 +250,7 @@
 
             <div class="nano-model-note">
               <span>✦</span>
-              <div><strong>Семейство Nano Banana</strong><small>Доступность конкретной модели зависит от каталога и лимитов провайдера. Генерация использует квоту твоего аккаунта NOVA AI.</small></div>
+              <div><strong>Проверка модели у провайдера</strong><small>Старые демонстрационные ID удалены: APInex ранее отвечал на них HTTP 404. Используй только реальный ID image-модели, доступной твоему API-ключу. Генерация расходует квоту NOVA AI и может учитываться провайдером отдельно.</small></div>
             </div>
             <button id="nanoBananaGenerate" class="nano-generate-button" type="button"><span class="nano-generate-icon">✧</span><span>Создать изображение</span><b>↗</b></button>
             <div id="nanoBananaStatus" class="nano-banana-status" role="status" aria-live="polite">Готов к созданию изображения.</div>
