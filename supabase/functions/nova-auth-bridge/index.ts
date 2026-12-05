@@ -111,6 +111,9 @@ Deno.serve(async (req: Request) => {
     return respond({ error: "Не удалось проверить Firebase-сессию. Попробуй ещё раз." }, 502);
   }
   if (!firebaseUser) return respond({ error: "Firebase-сессия недействительна или аккаунт отключён. Войди снова." }, 401);
+  if (!firebaseUser.emailVerified) {
+    return respond({ error: "Подтверди email по ссылке из письма, прежде чем входить в NOVA AI." }, 403);
+  }
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -158,7 +161,7 @@ Deno.serve(async (req: Request) => {
       const { error } = await admin.auth.admin.updateUserById(matchingUser.id, update);
       if (error) throw error;
     } else {
-      const randomPassword = `${crypto.randomUUID()}-${crypto.randomUUID()}-NOVA`;
+      const randomPassword = crypto.randomUUID(); // 36 characters; Supabase Auth password limit is 72.
       const { data, error } = await admin.auth.admin.createUser({
         email: firebaseUser.email,
         password: randomPassword,
