@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://apa768799-coder.github.io/ii/sitemap.xml
+Sitemap: https://nova-neural.github.io/sitemap.xml
