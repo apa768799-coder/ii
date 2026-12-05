@@ -1,19 +1,28 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const FIREBASE_PROJECT_ID = "nova-ai-b6481";
-const REDIRECT_URL = "https://apa768799-coder.github.io/ii/";
-const ALLOWED_ORIGIN = "https://apa768799-coder.github.io";
-const corsHeaders = {
-  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-  "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Vary": "Origin",
-};
+const REDIRECT_URL = "https://nova-neural.github.io/";
+const ALLOWED_ORIGINS = new Set([
+  "https://nova-neural.github.io",
+  "https://apa768799-coder.github.io",
+]);
 
-function json(data: unknown, status = 200) {
+function corsHeadersFor(origin: string | null = null) {
+  const responseOrigin = origin && ALLOWED_ORIGINS.has(origin)
+    ? origin
+    : "https://nova-neural.github.io";
+  return {
+    "Access-Control-Allow-Origin": responseOrigin,
+    "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
+
+function json(data: unknown, status = 200, origin: string | null = null) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...corsHeadersFor(origin), "Content-Type": "application/json" },
   });
 }
 
@@ -66,32 +75,32 @@ async function verifyFirebaseToken(idToken: string, firebaseApiKey: string) {
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") {
-    const origin = req.headers.get("Origin") || "";
-    if (origin && origin !== ALLOWED_ORIGIN) return new Response("Forbidden", { status: 403, headers: corsHeaders });
-    return new Response("ok", { headers: corsHeaders });
-  }
-  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const origin = req.headers.get("Origin");
+  const respond = (data: unknown, status = 200) => json(data, status, origin);
 
-  const origin = req.headers.get("Origin") || "";
-  if (origin && origin !== ALLOWED_ORIGIN) return json({ error: "Origin not allowed" }, 403);
+  if (req.method === "OPTIONS") {
+    if (origin && !ALLOWED_ORIGINS.has(origin)) return new Response("Forbidden", { status: 403 });
+    return new Response("ok", { headers: corsHeadersFor(origin) });
+  }
+  if (req.method !== "POST") return respond({ error: "Method not allowed" }, 405);
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return respond({ error: "Origin not allowed" }, 403);
 
   const idToken = (req.headers.get("Authorization") || "").match(/^Bearer\s+(\S+)$/i)?.[1];
-  if (!idToken) return json({ error: "Firebase authentication required." }, 401);
+  if (!idToken) return respond({ error: "Firebase authentication required." }, 401);
 
   const requestBody = await req.json().catch(() => ({}));
   const firebaseApiKey = typeof requestBody?.firebaseApiKey === "string"
     ? requestBody.firebaseApiKey.trim()
     : "";
   if (!/^AIza[A-Za-z0-9_-]{30,}$/.test(firebaseApiKey)) {
-    return json({ error: "Firebase client configuration is missing. Refresh the page and try again." }, 400);
+    return respond({ error: "Firebase client configuration is missing. Refresh the page and try again." }, 400);
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!supabaseUrl || !serviceRoleKey) {
     console.error("NOVA auth bridge is missing Supabase server credentials.");
-    return json({ error: "Сервер авторизации временно недоступен." }, 500);
+    return respond({ error: "Сервер авторизации временно недоступен." }, 500);
   }
 
   let firebaseUser;
@@ -99,9 +108,9 @@ Deno.serve(async (req: Request) => {
     firebaseUser = await verifyFirebaseToken(idToken, firebaseApiKey);
   } catch (error) {
     console.error("Firebase token verification failed:", error);
-    return json({ error: "Не удалось проверить Firebase-сессию. Попробуй ещё раз." }, 502);
+    return respond({ error: "Не удалось проверить Firebase-сессию. Попробуй ещё раз." }, 502);
   }
-  if (!firebaseUser) return json({ error: "Firebase-сессия недействительна или аккаунт отключён. Войди снова." }, 401);
+  if (!firebaseUser) return respond({ error: "Firebase-сессия недействительна или аккаунт отключён. Войди снова." }, 401);
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -128,7 +137,7 @@ Deno.serve(async (req: Request) => {
     let matchingUser = linkedFirebaseUser;
     if (!matchingUser && emailMatchedUser) {
       if (!firebaseUser.emailVerified) {
-        return json({
+        return respond({
           error: "Аккаунт с таким email уже существует. Для безопасного объединения сначала войди через Google или подтверди адрес в Firebase.",
         }, 409);
       }
@@ -174,7 +183,7 @@ Deno.serve(async (req: Request) => {
     const tokenHash = linkData?.properties?.hashed_token;
     if (typeof tokenHash !== "string" || !tokenHash) throw new Error("Missing magic-link token hash.");
 
-    return json({
+    return respond({
       success: true,
       token_hash: tokenHash,
       user_id: matchingUser.id,
@@ -183,6 +192,6 @@ Deno.serve(async (req: Request) => {
     });
   } catch (error) {
     console.error("NOVA Firebase-to-backend account bridge failed:", error);
-    return json({ error: "Не удалось связать Firebase-аккаунт с сервером NOVA AI." }, 500);
+    return respond({ error: "Не удалось связать Firebase-аккаунт с сервером NOVA AI." }, 500);
   }
 });
