@@ -304,6 +304,11 @@ Deno.serve(async (req: Request) => {
           : "Младший администратор: просмотр пользователей и истории запросов";
         const { error } = await admin.from("nova_admin_users").upsert({ user_id: targetUserId, role: targetRole, note: roleNote }, { onConflict: "user_id" });
         if (error) throw error;
+        const trustedAppRole = targetRole === "junior" ? "support" : "admin";
+        const { error: metadataError } = await admin.auth.admin.updateUserById(targetUserId, {
+          app_metadata: { ...(target.user.app_metadata || {}), role: trustedAppRole },
+        });
+        if (metadataError) throw metadataError;
         return respond({ success: true, role: targetRole });
       }
       if (targetRole === "none") {
@@ -312,6 +317,12 @@ Deno.serve(async (req: Request) => {
         if (existing?.role === "owner") return respond({ error: "Нельзя снять или изменить роль владельца." }, 403);
         const { error } = await admin.from("nova_admin_users").delete().eq("user_id", targetUserId).in("role", ["junior", "senior"]);
         if (error) throw error;
+        const { data: target, error: targetError } = await admin.auth.admin.getUserById(targetUserId);
+        if (targetError || !target?.user) throw targetError || new Error("Пользователь не найден.");
+        const appMetadata = { ...(target.user.app_metadata || {}) };
+        delete appMetadata.role;
+        const { error: metadataError } = await admin.auth.admin.updateUserById(targetUserId, { app_metadata: appMetadata });
+        if (metadataError) throw metadataError;
         return respond({ success: true, role: "none" });
       }
       return respond({ error: "Можно выдать младшего или старшего администратора либо снять роль." }, 400);
