@@ -2532,13 +2532,103 @@ $('voiceCancel').addEventListener('click', closeChatVoiceDialog);
 $('voiceClose').addEventListener('click', closeChatVoiceDialog);
 $('voiceSend').addEventListener('click', sendChatVoiceTranscript);
 $('voiceDictationModal').addEventListener('click', event => { if (event.target === $('voiceDictationModal')) closeChatVoiceDialog(); });
+function closeMobileHistory() {
+  document.body.classList.remove('mobile-history-open');
+  $('mobileHistoryButton')?.setAttribute('aria-expanded', 'false');
+}
+function closeMobileSections() {
+  const menu = $('mobileSectionsMenu');
+  if (menu) menu.hidden = true;
+  $('mobileSectionsButton')?.setAttribute('aria-expanded', 'false');
+}
+function renderMobileSectionMenu() {
+  const menu = $('mobileSectionsMenu');
+  if (!menu) return;
+  menu.replaceChildren();
+
+  const heading = document.createElement('div');
+  heading.className = 'mobile-menu-heading';
+  heading.textContent = 'РАЗДЕЛЫ NOVA AI';
+  menu.appendChild(heading);
+
+  const modelButton = document.createElement('button');
+  modelButton.type = 'button';
+  modelButton.className = 'mobile-model-shortcut';
+  modelButton.setAttribute('role', 'menuitem');
+  const modelLabel = document.createElement('span');
+  modelLabel.className = 'mobile-model-shortcut-label';
+  modelLabel.textContent = 'МОДЕЛЬ ИИ';
+  const modelName = document.createElement('strong');
+  modelName.textContent = $('modelCurrentName')?.textContent || 'Выбрать модель';
+  const modelArrow = document.createElement('span');
+  modelArrow.className = 'mobile-model-shortcut-arrow';
+  modelArrow.textContent = '↗';
+  modelButton.append(modelLabel, modelName, modelArrow);
+  modelButton.addEventListener('click', () => {
+    closeMobileSections();
+    $('modelPickerButton')?.click();
+  });
+  menu.appendChild(modelButton);
+
+  const sections = [
+    ['navChat', 'Чат'],
+    ['navCodex', 'Codex · 24 модели'],
+    ['navNanoBanana', 'Nano Banana'],
+    ['navDeveloper', 'Разработка'],
+    ['navResearch', 'Исследования'],
+    ['navCompare', 'Сравнение моделей'],
+    ['navTools', 'Инструменты'],
+    ['navAgents', 'Агенты'],
+    ['navPlugins', 'Плагины'],
+    ['navPlans', 'Тарифы'],
+    ['navContacts', 'Контакты'],
+    ['navAdmin', 'Администратор']
+  ];
+  sections.forEach(([id, label]) => {
+    const source = $(id);
+    if (!source || source.hidden) return;
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'mobile-section-item' + (source.classList.contains('active') ? ' active' : '');
+    item.setAttribute('role', 'menuitem');
+    item.textContent = label;
+    item.addEventListener('click', () => {
+      source.click();
+      closeMobileSections();
+    });
+    menu.appendChild(item);
+  });
+}
+$('mobileHistoryButton')?.addEventListener('click', () => {
+  closeMobileSections();
+  const isOpen = document.body.classList.toggle('mobile-history-open');
+  $('mobileHistoryButton').setAttribute('aria-expanded', String(isOpen));
+});
+$('mobileDrawerBackdrop')?.addEventListener('click', closeMobileHistory);
+$('sidebar')?.addEventListener('click', event => {
+  if (event.target.closest('.history-item') || event.target.closest('#newChat')) closeMobileHistory();
+});
+$('mobileSectionsButton')?.addEventListener('click', () => {
+  closeMobileHistory();
+  const menu = $('mobileSectionsMenu');
+  if (!menu) return;
+  const shouldOpen = menu.hidden;
+  if (shouldOpen) renderMobileSectionMenu();
+  menu.hidden = !shouldOpen;
+  $('mobileSectionsButton').setAttribute('aria-expanded', String(shouldOpen));
+});
+document.addEventListener('pointerdown', event => {
+  const menu = $('mobileSectionsMenu');
+  const trigger = $('mobileSectionsButton');
+  if (menu && !menu.hidden && !menu.contains(event.target) && !trigger?.contains(event.target)) closeMobileSections();
+});
 $('sidebarToggle').addEventListener('click', () => $('appShell').classList.toggle('sidebar-collapsed'));
 $('conversation').addEventListener('wheel', cancelConversationAutoScroll, { passive: true });
 $('conversation').addEventListener('touchstart', cancelConversationAutoScroll, { passive: true });
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'l') { e.preventDefault(); $('themeToggle').click(); }
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'b') { e.preventDefault(); $('appShell').classList.toggle('sidebar-collapsed'); }
-  if (e.key === 'Escape') { if ($('voiceDictationModal').classList.contains('show')) { closeChatVoiceDialog(); return; } closeSettings(); if ($('modelPickerModal').classList.contains('show')) closeModelPicker(); }
+  if (e.key === 'Escape') { closeMobileHistory(); closeMobileSections(); if ($('voiceDictationModal').classList.contains('show')) { closeChatVoiceDialog(); return; } closeSettings(); if ($('modelPickerModal').classList.contains('show')) closeModelPicker(); }
 });
 
 (async function init() {
