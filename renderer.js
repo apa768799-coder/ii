@@ -2298,7 +2298,7 @@ $('authSignUp').addEventListener('click', async () => {
     const result = await auth.createUserWithEmailAndPassword(email, password);
     await result.user.updateProfile({ displayName: nickname });
     await result.user.sendEmailVerification({
-      url: 'https://apa768799-coder.github.io/ii/',
+      url: 'https://nova-neural.github.io/',
       handleCodeInApp: false
     });
     const actions = $('authVerificationActions');
@@ -2317,7 +2317,7 @@ $('authResendVerification').addEventListener('click', async () => {
     const user = getFirebase().auth.currentUser;
     if (!user) throw new Error('Сначала введи email и пароль и нажми «Войти», чтобы запросить письмо повторно.');
     await user.sendEmailVerification({
-      url: 'https://apa768799-coder.github.io/ii/',
+      url: 'https://nova-neural.github.io/',
       handleCodeInApp: false
     });
     $('authStatus').textContent = 'Письмо отправлено повторно. Проверь входящие и папку «Спам».';
