@@ -148,12 +148,12 @@ jobs:
               !js.includes("async function generateNanoBananaImage()")) {
             throw new Error('Nano Banana workspace or generation request is not wired');
           }
-          const nanoStart = html.indexOf('<select id="nanoBananaModel"');
-          const nanoEnd = html.indexOf('</select>', nanoStart);
-          const nanoMarkup = nanoStart >= 0 && nanoEnd > nanoStart ? html.slice(nanoStart, nanoEnd) : '';
-          const nanoModelIds = [...nanoMarkup.matchAll(/value="([^"]+)"/g)].map(match => match[1]);
-          for (const modelId of ['gemini-3.1-flash-image','gemini-nano-banana-2.1','gemini-3-pro-image','gemini-3.1-flash-lite-image']) {
-            if (!nanoModelIds.includes(modelId)) throw new Error('Nano Banana model option missing: ' + modelId);
+          if (!/<input id="nanoBananaModel" type="text" maxlength="160"/.test(html) ||
+              !js.includes('Укажи точный ID image-модели APInex')) {
+            throw new Error('Image workspace must request a provider-confirmed image model ID.');
+          }
+          for (const obsoleteModelId of ['gemini-3.1-flash-image','gemini-nano-banana-2.1','gemini-3-pro-image','gemini-3.1-flash-lite-image']) {
+            if (html.includes('value="' + obsoleteModelId + '"')) throw new Error('Unsupported demo image model ID remains: ' + obsoleteModelId);
           }
           if (!css.includes('.nano-banana-workspace') ||
               !css.includes('.nano-preview-image') ||
