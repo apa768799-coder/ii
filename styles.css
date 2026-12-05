@@ -2637,7 +2637,7 @@ html[data-theme="dark"] .account-nickname-controls input{
   display:block;margin:20px 0 8px;
   color:var(--muted);font-size:9px;font-weight:850;letter-spacing:1.1px;
 }
-.nano-banana-create-card textarea,.nano-option select{
+.nano-banana-create-card textarea,.nano-option select,.nano-option input{
   width:100%;border:1px solid var(--line);border-radius:12px;
   background:var(--bg);color:var(--text);
   font:600 12px/1.65 var(--font);outline:none;
@@ -2647,7 +2647,7 @@ html[data-theme="dark"] .account-nickname-controls input{
   min-height:156px;max-height:290px;resize:vertical;padding:13px 14px;
 }
 .nano-banana-create-card textarea::placeholder{color:var(--subtle);font-weight:550}
-.nano-banana-create-card textarea:focus,.nano-option select:focus{
+.nano-banana-create-card textarea:focus,.nano-option select:focus,.nano-option input:focus{
   border-color:rgba(97,187,132,.72);
   box-shadow:0 0 0 3px rgba(100,190,135,.11);
 }
@@ -2658,7 +2658,7 @@ html[data-theme="dark"] .account-nickname-controls input{
 .nano-options-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:4px}
 .nano-option{min-width:0}
 .nano-option .nano-field-label{margin-top:17px}
-.nano-option select{height:43px;padding:0 10px;font-weight:750;font-size:11px;cursor:pointer}
+.nano-option select,.nano-option input{height:43px;padding:0 10px;font-weight:750;font-size:11px;cursor:text}
 .nano-option small{
   display:block;margin-top:6px;color:var(--subtle);font-size:9px;font-weight:600;line-height:1.45;
 }
@@ -2775,7 +2775,7 @@ html[data-theme="dark"] .nano-banana-preview-card{
   border-color:#314438;box-shadow:0 15px 44px rgba(0,0,0,.17);
 }
 html[data-theme="dark"] .nano-banana-create-card textarea,
-html[data-theme="dark"] .nano-option select{
+html[data-theme="dark"] .nano-option select,html[data-theme="dark"] .nano-option input{
   background:#101a15;border-color:#35483a;color:#ecf6ee;
 }
 @media(max-width:980px){
