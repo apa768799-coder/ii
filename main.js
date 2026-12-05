@@ -122,13 +122,21 @@ ipcMain.handle('terminal:run', (_, command) => {
     ? ['-NoLogo', '-NoProfile', '-Command', command]
     : ['-lc', command];
   const child = spawn(shellPath, args, { cwd, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
-  const session = { child, outputBytes: 0 };
+  const session = { child, outputBytes: 0, queue: [], attached: false, exited: false };
   terminalSessions.set(id, session);
+  const sendOrQueue = payload => {
+    if (!win || win.isDestroyed()) return;
+    if (session.attached) {
+      win.webContents.send('nova:terminal-data', payload);
+    } else {
+      session.queue.push(payload);
+    }
+  };
   const emit = (stream, chunk) => {
     session.outputBytes += Buffer.byteLength(chunk);
-    if (session.outputBytes <= 2 * 1024 * 1024 && win && !win.isDestroyed()) {
-      win.webContents.send('nova:terminal-data', { id, stream, data: String(chunk) });
-    } else if (session.outputBytes > 2 * 1024 * 1024) {
+    if (session.outputBytes <= 2 * 1024 * 1024) {
+      sendOrQueue({ id, stream, data: String(chunk) });
+    } else {
       child.kill();
     }
   };
@@ -136,10 +144,22 @@ ipcMain.handle('terminal:run', (_, command) => {
   child.stderr.on('data', chunk => emit('stderr', chunk));
   child.on('error', error => emit('stderr', error.message));
   child.on('close', (code, signal) => {
-    if (win && !win.isDestroyed()) win.webContents.send('nova:terminal-data', { id, stream: 'exit', code, signal });
-    terminalSessions.delete(id);
+    session.exited = true;
+    sendOrQueue({ id, stream: 'exit', code, signal });
+    if (session.attached) terminalSessions.delete(id);
   });
   return { id };
+});
+ipcMain.handle('terminal:attach', (_, id) => {
+  const session = terminalSessions.get(id);
+  if (!session || session.attached) return false;
+  session.attached = true;
+  if (win && !win.isDestroyed()) {
+    for (const payload of session.queue) win.webContents.send('nova:terminal-data', payload);
+  }
+  session.queue.length = 0;
+  if (session.exited) terminalSessions.delete(id);
+  return true;
 });
 ipcMain.handle('terminal:write', (_, { id, input }) => {
   const session = terminalSessions.get(id);
